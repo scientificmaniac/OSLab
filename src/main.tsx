@@ -27,6 +27,8 @@ import Recall from './ui/Recall'
 import { LabList, Player } from './ui/Labs'
 import { Practice, Quiz, Review } from './ui/Practice'
 import Bank from './ui/Bank'
+import BackupPanel from './ui/Backup'
+import { restoreBackup } from './course/backup'
 import './styles/base.css'
 import './styles/home.css'
 import './styles/pages.css'
@@ -300,6 +302,17 @@ function App() {
             <p>数据保存在此浏览器的当前站点下。清除站点数据或使用隐私窗口可能丢失记录。</p>
             <button className="btn primary">保存设置</button>
           </form>
+          <BackupPanel
+            restore={(backup) => {
+              const next = restoreBackup(backup, localStorage, storeKey)
+              unreadable.current = false
+              set(next)
+              close()
+              confirm(undefined)
+              go(next.current && !next.current.ended ? 'session' : '')
+              notify('已恢复学习备份')
+            }}
+          />
         </Dialog>
       )}
       {replace && (

@@ -658,3 +658,26 @@ label > small {
     animation: none !important;
   }
 }
+.backup-panel,
+.backup-preview {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  gap: 12px;
+}
+.backup-panel .btn {
+  flex: 1;
+  padding: 10px 12px;
+  min-height: 44px;
+}
+.backup-panel .actions {
+  gap: 8px;
+}
+.backup-preview p {
+  font-size: 14px;
+}
+@media (max-width: 400px) {
+  .backup-panel .actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
