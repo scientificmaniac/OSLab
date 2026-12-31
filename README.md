@@ -2,6 +2,8 @@
 
 OSLab 是一个面向操作系统课程和期末复习的中文交互学习平台。通过动画预测下一步，用同一组数据比较不同算法，再跟着推演练习手算。课程覆盖进程、同步与通信、调度与死锁、存储、设备和文件管理。
 
+**[在线体验 OSLab](https://scientificmaniac.github.io/OSLab/)** · 打开网页即可使用，无需安装。
+
 ![OSLab 首页](docs/screenshots/home.png)
 
 ## 快速开始
@@ -30,7 +32,7 @@ npm run dev
 
 运行 `npm run build` 后，可用桌面 Chrome 直接打开 `dist/OSLab.html`。这是内嵌脚本、样式、图像和题库模板的单文件，可单独复制使用。
 
-静态部署时发布整个 `dist/` 目录，入口为 `index.html`。应用使用相对资源路径和 hash 路由，支持部署到站点子目录。可先用 `npm run preview` 本地预览。学习、推演和判分均在浏览器内完成，无需账号、后端或 API 密钥。
+GitHub Pages 通过 GitHub Actions 构建 `main` 分支并发布 `dist/`。自行部署时，发布整个 `dist/` 目录，入口为 `index.html`。应用使用相对资源路径和 hash 路由，支持部署到站点子目录。可先用 `npm run preview` 本地预览。学习、推演和判分均在浏览器内完成，无需账号、后端或 API 密钥。
 
 ## 文档
 
