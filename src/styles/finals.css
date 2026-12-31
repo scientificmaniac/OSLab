@@ -1,0 +1,201 @@
+.paper-picker,
+.case-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.paper-picker button {
+  display: grid;
+  background: var(--tint);
+  border: 1px solid var(--active);
+  border-radius: 14px;
+  padding: 20px;
+  gap: 7px;
+}
+.paper-picker button:nth-child(2) {
+  background: var(--mint);
+  border-color: var(--mint);
+}
+.paper-picker b {
+  font-size: 19px;
+}
+.paper-picker strong {
+  color: var(--brand2);
+  font-size: 14px;
+  margin-top: 8px;
+}
+.paper-picker button:nth-child(2) strong {
+  color: var(--green);
+}
+.paper-picker button:hover {
+  border-color: var(--brand);
+}
+.case-entry {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+}
+.case-entry:last-child {
+  border: 0;
+}
+.case-entry span {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  min-width: 2em;
+}
+.case-entry svg {
+  margin-left: auto;
+  color: var(--brand);
+}
+.case-entry:hover {
+  color: var(--brand2);
+}
+.calc-part,
+.model-answer,
+.rubric {
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 16px;
+}
+.calc-part p,
+.model-answer p {
+  white-space: pre-line;
+  margin-top: 10px;
+  font-size: 14px;
+}
+.calc-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: normal;
+}
+.calc-field input[type='text'] {
+  font-size: 16px;
+  max-width: min(80%, 270px);
+}
+.essay textarea,
+.calculation textarea {
+  font-size: 16px;
+  resize: vertical;
+  min-height: 88px;
+}
+.essay textarea[readonly] {
+  background: var(--soft);
+}
+.rubric {
+  margin: 0;
+  min-width: 0;
+  border: 1px solid var(--line);
+}
+.rubric legend {
+  color: var(--brand2);
+  font-weight: 650;
+}
+.rubric label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  min-height: 48px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.rubric input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--brand);
+}
+.rubric label small {
+  white-space: nowrap;
+  margin-left: auto;
+}
+.rubric label:has(:checked) {
+  color: var(--green);
+}
+.final-breakdown {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.final-breakdown span {
+  font-size: 13px;
+  background: var(--soft);
+  padding: 4px 10px;
+  border-radius: 8px;
+}
+.sheet .partial {
+  background: var(--cream);
+  color: var(--gold);
+}
+@media (max-width: 780px) {
+  .paper-picker,
+  .case-picker {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .paper-picker button {
+    padding: 16px;
+    gap: 4px;
+  }
+  .calc-part,
+  .model-answer,
+  .rubric {
+    padding: 12px;
+  }
+  .question .btn,
+  .answer-sheet .btn,
+  .sheet button {
+    min-height: 44px;
+  }
+  .sheet {
+    grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+  }
+  .in-session .answer-sheet {
+    position: static;
+  }
+  .in-session .question > .between {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .question .btn {
+    padding: 10px 12px;
+  }
+}
+.mobile-timer {
+  display: none;
+}
+@media (max-width: 830px) {
+  .mobile-timer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 0 14px;
+    background: var(--paper);
+    border-radius: 12px;
+    margin-bottom: 12px;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+  }
+  .mobile-timer button {
+    min-height: 44px;
+  }
+  .answer-sheet {
+    scroll-margin-top: 58px;
+  }
+  .answer-sheet .between b {
+    display: none;
+  }
+  .in-session :is(input, textarea, button) {
+    scroll-margin-top: 60px;
+  }
+}

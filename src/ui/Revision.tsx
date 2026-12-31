@@ -4,7 +4,6 @@ import { modules, moduleFor, topics } from '../course/topics'
 import { session } from '../course/study'
 import { readiness, revisionSet, tracks } from '../course/revision'
 import { Heading, useApp } from './app'
-import '../styles/revision.css'
 
 export function RevisionLink() {
   const { p } = useApp()
@@ -17,7 +16,7 @@ export function RevisionLink() {
       </span>
       <span>
         <strong>期末复习</strong>
-        <small>{due ? '到期 ' + due + ' 题' : '掌握度地图'} · 专题突破</small>
+        <small>{due ? '到期 ' + due + ' 题' : '掌握度地图'} · 专题突破 · 模拟卷</small>
       </span>
       <ArrowRight size={20} />
     </a>
@@ -36,11 +35,17 @@ export default function Revision() {
   return (
     <>
       <Heading title="期末复习" back="" info="从到期错题开始，接着巩固薄弱小节，再检验还没练过的知识点。">
-        {active && (
-          <a className="btn" href="#/session">
-            继续上次答题
+        <div className="actions">
+          <a className="btn primary" href="#/finals">
+            大题与模拟卷
+            <ArrowRight />
           </a>
-        )}
+          {active && (
+            <a className="btn" href="#/session">
+              继续上次答题
+            </a>
+          )}
+        </div>
       </Heading>
       <div className="revision-layout">
         <div className="stack">

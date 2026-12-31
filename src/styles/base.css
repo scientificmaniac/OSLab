@@ -456,7 +456,7 @@ label {
   font-size: 14px;
   font-weight: 600;
 }
-input:not([type='range'], [type='file']),
+input:not([type='range'], [type='file'], [type='checkbox']),
 select,
 textarea {
   background: var(--paper);
@@ -517,6 +517,9 @@ label > small {
 }
 .skip {
   top: -100px;
+}
+.skip:not(:focus) {
+  clip-path: inset(50%);
 }
 .skip:focus {
   top: 12px;

@@ -22,6 +22,7 @@ import { AppContext, go, Icon, Dialog } from './ui/app'
 import { Learn, Finder } from './ui/Learn'
 import Home from './ui/Home'
 import Revision from './ui/Revision'
+import { Finals } from './ui/Finals'
 import Recall from './ui/Recall'
 import { LabList, Player } from './ui/Labs'
 import { Practice, Quiz, Review } from './ui/Practice'
@@ -31,6 +32,8 @@ import './styles/home.css'
 import './styles/pages.css'
 import './styles/labs.css'
 import './styles/quiz.css'
+import './styles/revision.css'
+import './styles/finals.css'
 
 const storeKey = 'oslab.profile.v1'
 const nav = [
@@ -123,7 +126,7 @@ function App() {
       warn('本地存储空间不足或不可用，本次改动只在当前页面保留。')
     }
   }, [p])
-  const deadline = active?.deadline
+  const deadline = active?.submitted ? undefined : active?.deadline
   useEffect(() => {
     if (!deadline) return
     function checkTime() {
@@ -156,7 +159,7 @@ function App() {
   const selected =
     page === 'learn' || page === 'recall'
       ? ''
-      : page === 'session' || page === 'revision'
+      : page === 'session' || page === 'revision' || page === 'finals'
         ? 'practice'
         : page
   const lab = labIds.find((k) => id === k)
@@ -168,7 +171,9 @@ function App() {
     show('settings')
   }
   const content =
-    page === 'revision' ? (
+    page === 'finals' ? (
+      <Finals />
+    ) : page === 'revision' ? (
       <Revision />
     ) : page === 'recall' ? (
       <Recall />
@@ -243,10 +248,10 @@ function App() {
             {storageError}
           </p>
         )}
-        {active?.deadline && page !== 'session' && (
+        {(active?.deadline || active?.submitted) && page !== 'session' && (
           <a href="#/session" className="notice">
             <Timer size={17} />
-            模拟考试正在计时，返回答题
+            {active.submitted ? '已交卷，继续主观题自评' : '模拟考试正在计时，返回答题'}
           </a>
         )}
         {content}
