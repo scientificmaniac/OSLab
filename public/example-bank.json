@@ -1,0 +1,50 @@
+{
+  "format": "oslab-bank",
+  "version": 1,
+  "id": "my-sample",
+  "name": "OSLab 原创格式示例",
+  "source": "本仓库自编示例",
+  "rights": "原创，可用于本地导入测试",
+  "questions": [
+    {
+      "id": "s1",
+      "type": "single",
+      "topic": "2.2",
+      "difficulty": "basic",
+      "stem": "运行进程因时间片到而被抢占，若仍具备运行条件，它将进入哪个队列？",
+      "options": ["阻塞队列", "就绪队列", "回收队列"],
+      "answer": [1],
+      "explanation": "进程仍可运行，等待重新调度即可。"
+    },
+    {
+      "id": "m1",
+      "type": "multiple",
+      "topic": "5.3",
+      "difficulty": "advanced",
+      "stem": "页大小为 1024 B，按字节编址。逻辑地址 2052 B 的哪些描述正确？",
+      "options": ["页号为 2", "页内偏移为 4", "物理块号必然为 2"],
+      "answer": [0, 1],
+      "explanation": "2052 = 2 × 1024 + 4，物理块号要查页表。"
+    },
+    {
+      "id": "b1",
+      "type": "boolean",
+      "topic": "4.2",
+      "difficulty": "basic",
+      "stem": "时间片很长，且所有进程都能在首个时间片里完成时，按初始队列排好的 RR 可以与 FCFS 有相同的运行顺序。",
+      "answer": true,
+      "explanation": "此时没有进程需要重新回到队尾。"
+    },
+    {
+      "id": "n1",
+      "type": "number",
+      "topic": "8.4",
+      "difficulty": "basic",
+      "stem": "一个 3073 B 的文件用 1024 B 一块的数据区存放，不计元数据，至少需要多少个数据块？",
+      "answer": 4,
+      "unit": "块",
+      "tolerance": 0,
+      "explanation": "三个块只够放下 3072 B，剩余 1 B 也需占一个块。"
+    }
+  ]
+}

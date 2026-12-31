@@ -8,14 +8,14 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/standalone.mjs",
     "preview": "vite preview",
     "test": "vitest run tests/unit",
     "test:e2e": "playwright test",
     "art": "node scripts/pixels.mjs",
     "schema": "tsx scripts/schema.ts",
     "check": "npm run test && npm run build && npm run test:e2e",
-    "format": "prettier --write src tests scripts *.ts *.json '!package-lock.json' index.html"
+    "format": "prettier --write src tests scripts *.ts package.json tsconfig.json index.html"
   },
   "dependencies": {
     "lucide-react": "^1.0.0",

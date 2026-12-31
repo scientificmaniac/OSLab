@@ -1,0 +1,355 @@
+.page-head {
+  margin: 5px 0 26px;
+  align-items: flex-end;
+}
+.page-head p {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.back,
+.crumbs {
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.crumbs {
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.crumbs a {
+  gap: 6px;
+}
+.crumbs a:hover {
+  color: var(--brand);
+}
+.crumbs > svg {
+  width: 14px;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  color: var(--brand);
+  background: var(--tint);
+  padding: 4px 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.two-col {
+  display: grid;
+  grid-template-columns: 285px minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+.outline,
+.pad {
+  padding: 24px;
+}
+.outline .progress-line {
+  margin: 16px 0;
+}
+.outline nav {
+  display: grid;
+  margin: 4px -6px 20px;
+  gap: 4px;
+}
+.outline nav a {
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--body);
+  padding: 11px 10px;
+  border-radius: 9px;
+}
+.outline nav a span {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.outline nav a[aria-current],
+.outline nav a:hover,
+.outline nav a[aria-current] span {
+  color: var(--brand);
+  background: var(--tint);
+  font-weight: 650;
+}
+.outline nav svg {
+  margin-left: auto;
+  color: var(--green);
+}
+.lesson {
+  padding: 34px 40px;
+}
+.lesson h1 {
+  margin: 16px 0 12px;
+}
+.lesson > h3 {
+  margin-top: 24px;
+}
+.lesson p {
+  line-height: 1.95;
+  font-size: 16px;
+  margin-top: 10px;
+}
+.callout,
+.summary,
+.paper-info,
+.feedback {
+  background: var(--tint);
+  border-radius: 13px;
+  padding: 18px 21px;
+}
+.callout h3 {
+  color: var(--brand2);
+}
+.callout.warm {
+  background: var(--cream);
+}
+.callout.warm h3,
+.warm h3 svg {
+  color: var(--gold);
+}
+.lesson .callout,
+.lesson .actions {
+  margin-top: 22px;
+}
+.lesson .callout p {
+  font-size: 15px;
+  margin-top: 6px;
+}
+.lesson-next {
+  border-top: 1px solid var(--line);
+  margin-top: 24px;
+  padding-top: 22px;
+}
+.search {
+  position: relative;
+}
+.search svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+}
+.search input[type='search'] {
+  margin: 0;
+  padding-left: 40px;
+}
+.results {
+  height: min(400px, 49vh);
+  overflow: auto;
+}
+.results .tile {
+  padding: 13px 10px;
+  border-radius: 10px;
+}
+.results .tile > svg:first-child {
+  width: 30px;
+  margin-right: 6px;
+  color: var(--brand);
+}
+.results .tile:hover {
+  background: var(--hover);
+}
+.empty {
+  text-align: center;
+  padding: 60px 16px;
+}
+.empty > svg {
+  width: 54px;
+  height: 54px;
+  color: var(--brand);
+  margin: 0 0 16px;
+  stroke-width: 1.5;
+}
+.empty p,
+.pad > p {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.empty .btn {
+  margin: 22px auto 0;
+  width: fit-content;
+}
+.summary-row {
+  font-size: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  gap: 10px;
+}
+.summary-row > div {
+  min-width: 0;
+}
+.summary-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+.summary-row small {
+  display: block;
+  font-size: 12px;
+}
+.summary-row small svg {
+  margin-left: 6px;
+}
+.summary-row > b {
+  white-space: nowrap;
+}
+.summary-row .row {
+  flex-shrink: 0;
+}
+.upload {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  color: var(--brand);
+  padding: 24px 6px;
+  background: var(--tint);
+  border: 1.5px dashed var(--brand);
+  border-radius: 12px;
+}
+.upload:hover {
+  background: var(--active);
+}
+.upload > svg {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 8px;
+}
+.import {
+  gap: 14px;
+}
+.import .warn {
+  color: var(--red);
+  margin: 0;
+}
+.chips {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chips button {
+  border: 1px solid var(--line);
+  padding: 8px 16px;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--body);
+  font-size: 14px;
+}
+.chips button:hover,
+.chips button[aria-pressed='true'] {
+  color: var(--brand);
+  border-color: var(--brand);
+  background: var(--tint);
+}
+.chips button[aria-pressed='true'] {
+  font-weight: 650;
+}
+.chips.dense {
+  gap: 6px;
+}
+.dense button {
+  font-size: 12px;
+  padding: 5px 9px;
+  border-radius: 7px;
+}
+@media (max-width: 1050px) {
+  .two-col {
+    gap: 18px;
+    grid-template-columns: 252px minmax(0, 1fr);
+  }
+  .outline,
+  .pad {
+    padding: 18px;
+  }
+  .lesson {
+    padding: 26px;
+  }
+}
+@media (max-width: 780px) {
+  .two-col {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .outline .row,
+  .outline .progress-line {
+    display: none;
+  }
+  .outline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+  }
+  .outline nav {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow: auto;
+    margin: 0;
+    scrollbar-width: thin;
+  }
+  .outline nav a {
+    flex-shrink: 0;
+    font-size: 13px;
+    padding: 8px;
+  }
+  .outline .btn {
+    width: auto;
+    padding: 8px;
+    font-size: 12px;
+    min-height: 35px;
+  }
+  .outline .btn svg {
+    display: none;
+  }
+  .lesson {
+    padding: 20px;
+  }
+  .lesson p {
+    font-size: 15px;
+  }
+  .lesson .callout p {
+    font-size: 14px;
+  }
+  .callout,
+  .summary,
+  .feedback,
+  .paper-info {
+    padding: 14px;
+  }
+  .lesson .actions {
+    gap: 8px;
+  }
+  .lesson .actions .btn {
+    padding: 10px 11px;
+    font-size: 13px;
+  }
+  .page-head {
+    margin: 0 0 18px;
+  }
+  .page-head p {
+    font-size: 13px;
+  }
+  .page-head .btn {
+    min-height: 36px;
+    padding: 8px 11px;
+    font-size: 13px;
+  }
+  .chips button {
+    font-size: 13px;
+    padding: 6px 10px;
+  }
+  .crumbs {
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+  .stack {
+    gap: 16px;
+  }
+}
