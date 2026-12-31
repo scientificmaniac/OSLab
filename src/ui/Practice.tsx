@@ -353,7 +353,7 @@ function Responses({
     </div>
   )
 }
-function Feedback({ q, value }: { q: Question; value?: Answer }) {
+function Feedback({ q, value, review = false }: { q: Question; value?: Answer; review?: boolean }) {
   const ok = grade(q, value)
   return (
     <div className={'feedback ' + (ok ? 'ok' : 'bad')}>
@@ -367,9 +367,9 @@ function Feedback({ q, value }: { q: Question; value?: Answer }) {
       <p>{q.explanation}</p>
       <div className="actions">
         {q.scenario && (
-          <a className="btn primary" href={'#/' + labLink(q.scenario)}>
+          <a className="btn primary" href={'#/' + labLink(q.scenario, q.step, review)}>
             <FlaskConical size={16} />
-            用原题参数推演
+            {q.step === undefined ? '用原题参数推演' : '回看第 ' + q.step + ' 步'}
           </a>
         )}
         <a className="text-btn" href={'#/learn/' + q.topic}>
@@ -476,6 +476,7 @@ export function Quiz({ s }: { s: Session }) {
             </b>
           </div>
           <h2 className="stem">{q.stem}</h2>
+          {q.note && <small className="question-rule">{q.note}</small>}
           <Responses
             q={q}
             value={value}
@@ -584,9 +585,9 @@ export function Quiz({ s }: { s: Session }) {
   )
 }
 
-export function Review() {
+export function Review({ due }: { due: boolean }) {
   const { p, start } = useApp()
-  const [tab, choose] = useState('all'),
+  const [tab, choose] = useState(due ? 'due' : 'all'),
     [filter, select] = useState('all')
   const today = day(),
     all = mistakes(p)
@@ -679,6 +680,7 @@ export function Review() {
                 </small>
               </div>
               <h3 className="stem">{m.q.stem}</h3>
+              {m.q.note && <small className="question-rule">{m.q.note}</small>}
               <div className="between">
                 <details>
                   <summary>
@@ -686,7 +688,7 @@ export function Review() {
                     上次错因与解析
                   </summary>
                   <Responses q={m.q} value={m.last} locked />
-                  <Feedback q={m.q} value={m.last} />
+                  <Feedback q={m.q} value={m.last} review />
                 </details>
                 <button className="btn light" onClick={() => start(session([m.q], 'review', '单题重练'))}>
                   重练

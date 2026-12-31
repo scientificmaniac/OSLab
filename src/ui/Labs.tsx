@@ -15,11 +15,14 @@ import {
   RotateCcw,
   Lightbulb,
   ArrowLeft,
+  PencilLine,
 } from 'lucide-react'
 import { labs, run, type Step, type Visual, type Params, type LabId, type Lab } from '../engine'
 import { stateNames } from '../engine/process'
 import { moduleFor, modules, topicById } from '../course/topics'
-import { Icon, Heading } from './app'
+import { Icon, Heading, useApp } from './app'
+import { challenge } from '../course/challenge'
+import { session } from '../course/study'
 export function LabList() {
   const [filter, choose] = useState('all')
   return (
@@ -139,7 +142,9 @@ function Drawing({ v }: { v: Visual }) {
         {v.bars.length ? (
           <div
             className="bars"
-            style={{ minWidth: Math.min(7200, Math.max(v.bars.at(-1)!.end * 29, v.bars.length * 48)) }}
+            style={{
+              minWidth: (v.bars.at(-1)!.end * 44) / Math.min(...v.bars.map((b) => b.end - b.start)),
+            }}
           >
             {v.bars.map((b) => (
               <div
@@ -344,10 +349,13 @@ export function Player({ id, query }: { id: LabId; query: string }) {
   const lab = labs[id],
     first = Object.values(lab.presets)[0]
   const preset = new URLSearchParams(query)
+  const { start } = useApp()
+  const fromMistakes = preset.get('_from') === 'mistakes'
+  const resume = Number(preset.get('_step'))
   const [p, set] = useState<Params>(() =>
     Object.fromEntries(lab.fields.map((f) => [f.key, preset.get(f.key) ?? first[f.key]])),
   )
-  const [index, jump] = useState(0),
+  const [index, jump] = useState(Number.isInteger(resume) && resume >= 0 ? resume : 0),
     [speed, rate] = useState(1),
     [playing, play] = useState(false)
   const [comparison, toggle] = useState(false)
@@ -403,10 +411,23 @@ export function Player({ id, query }: { id: LabId; query: string }) {
       <Heading title={lab.name} back="labs" backText="算法实验室" info={lab.description}>
         <div className="actions">
           {query && (
-            <a className="btn primary" href="#/session">
+            <a className="btn primary" href={fromMistakes ? '#/mistakes' : '#/session'}>
               <ArrowLeft size={16} />
-              返回答题
+              {fromMistakes ? '返回错题本' : '返回答题'}
             </a>
+          )}
+          {!query && (
+            <button
+              className="btn primary"
+              disabled={!data}
+              onClick={() => {
+                play(false)
+                start(session(challenge({ lab: id, params: p }), 'practice', lab.name + ' · 手算挑战'))
+              }}
+            >
+              <PencilLine size={16} />
+              用当前参数出题
+            </button>
           )}
           <a className="btn" href={'#/learn/' + lab.topic}>
             <BookOpen size={17} />

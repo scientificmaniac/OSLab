@@ -28,6 +28,14 @@ export function Learn({ id }: { id: string }) {
   const lab = Object.values(labs).find((l) => l.topic === topic.id)
   useEffect(() => {
     set((old) => ({ ...old, lastTopic: topic.id }))
+    const selected = document.querySelector<HTMLElement>('.outline [aria-current]')
+    if (
+      selected &&
+      selected.parentElement &&
+      selected.parentElement.scrollWidth > selected.parentElement.clientWidth
+    ) {
+      selected.parentElement.scrollLeft = selected.offsetLeft - selected.parentElement.offsetLeft - 8
+    }
   }, [topic.id, set])
   const complete = () =>
     set((old) =>

@@ -401,7 +401,7 @@
   .hero:after {
     background:
       linear-gradient(90deg, #dfedff 0%, #dfedfff5 30%, transparent 70%),
-      linear-gradient(#d6eaff 0%, transparent 29%);
+      linear-gradient(#e1efff 10%, transparent 32%);
   }
   .banner-text h1 {
     font-size: 25px;
@@ -475,7 +475,7 @@
   .hero:after {
     background:
       linear-gradient(90deg, #dfedff 0%, #dfedffdf 31%, transparent 73%),
-      linear-gradient(#deeeff 15%, transparent 44%);
+      linear-gradient(#e1efff 23%, transparent 43%);
   }
   .hero .btn.white {
     display: none;

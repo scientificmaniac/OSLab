@@ -8,6 +8,8 @@ export type Question = {
   explanation: string
   scenario?: Scenario
   metric?: string
+  step?: number
+  note?: string
 } & (
   | { type: 'single' | 'multiple'; options: string[]; answer: number[] }
   | { type: 'boolean'; answer: boolean }

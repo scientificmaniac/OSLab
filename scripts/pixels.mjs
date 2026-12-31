@@ -371,7 +371,7 @@ function panorama() {
     line(x, y, x + 3, y - 2, '5174a5')
   }
   for (let x = 0; x < 355; x++) {
-    const t = Math.max(0, Math.min(1, (x - 169) / 175))
+    const t = Math.max(0, Math.min(1, (x - 193) / 156))
     for (let y = 0; y < h; y++) {
       const c = pixels.readUInt32BE(y * (w * 4 + 1) + x * 4 + 1) >>> 8
       dot(x, y, mix(mix('dfedff', 'e4f3ff', y / h), c, t * t * (3 - 2 * t)))

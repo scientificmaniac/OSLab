@@ -8,7 +8,15 @@ for (const name of readdirSync('dist/art')) {
 }
 for (const json of ['example-bank.json', 'oslab-bank.schema.json'])
   files[json] = data(json, 'application/json')
+const licenses = ['react', 'react-dom', 'scheduler', 'lucide-react', 'zod']
+  .map((name) => name + '\n' + readFileSync('node_modules/' + name + '/LICENSE', 'utf8'))
+  .join('\n\n')
+writeFileSync('dist/third-party-notices.txt', licenses)
 const output = read('index.html')
+  .replace(
+    '</head>',
+    () => '<script type="text/plain" id="third-party-notices">' + licenses + '</script></head>',
+  )
   .replace('./art/logo.png', files['art/logo.png'])
   .replace(/<link rel="stylesheet"[^>]*href="\.\/([^"]+)"[^>]*>/, (_, name) => {
     const css = read(name).replaceAll('../art/valley.png', files['art/valley.png'])

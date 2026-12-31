@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  NotebookText,
   ArrowRight,
   Zap,
   Goal,
@@ -19,7 +20,10 @@ import { labs } from '../engine'
 import { Icon, Progress, Tile, useApp } from './app'
 export default function Home() {
   const { p, start, settings } = useApp()
-  const next = p.lastTopic || topics.find((t) => !p.completed.includes(t.id))?.id || topics[0].id
+  const next =
+    (p.lastTopic && !p.completed.includes(p.lastTopic) ? p.lastTopic : undefined) ||
+    topics.find((t) => !p.completed.includes(t.id))?.id ||
+    topics[0].id
   const today = p.days[day()] || { total: 0, correct: 0 }
   const due = mistakes(p).filter((m) => dueNow(m))
   const active = p.current && !p.current.ended ? p.current : null
@@ -79,16 +83,22 @@ export default function Home() {
               <BookOpen />
               章节学习
             </h2>
-            <span>
-              已学 <b>{p.completed.length}</b> / {topics.length} 个知识点
-            </span>
+            <div className="row">
+              <span>
+                已学 <b>{p.completed.length}</b> / {topics.length} 个知识点
+              </span>
+              <a className="text-btn" href="#/recall">
+                <NotebookText size={16} />
+                考前速查
+              </a>
+            </div>
           </div>
           <div className="cards">
             {modules.map((m) => {
               const items = topicsOf(m.id),
                 n = items.filter((t) => p.completed.includes(t.id)).length
               const id =
-                items.find((t) => t.id === p.lastTopic)?.id ||
+                items.find((t) => t.id === p.lastTopic && !p.completed.includes(t.id))?.id ||
                 items.find((t) => !p.completed.includes(t.id))?.id ||
                 items[0].id
               return (
@@ -150,14 +160,17 @@ export default function Home() {
                   <span>正确率</span>
                   <b>{today.total ? Math.round((100 * today.correct) / today.total) + '%' : '—'}</b>
                 </div>
-                <a href="#/mistakes">
+                <a href="#/mistakes/due">
                   <span>待复习</span>
                   <b>{due.length} 题</b>
                 </a>
               </div>
             </div>
-            <a className="btn light" href={active ? '#/session' : due.length ? '#/mistakes' : '#/practice'}>
-              {active ? '继续' + active.name : due.length ? '复习到期错题' : '开始智能练习'}
+            <a
+              className="btn light"
+              href={active ? '#/session' : due.length ? '#/mistakes/due' : '#/practice'}
+            >
+              {active ? '继续答题' : due.length ? '复习到期错题' : '开始智能练习'}
               <ArrowRight size={16} />
             </a>
           </section>

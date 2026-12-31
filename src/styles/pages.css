@@ -2,6 +2,130 @@
   margin: 5px 0 26px;
   align-items: flex-end;
 }
+.section-title .text-btn {
+  border-left: 1px solid var(--line);
+  padding-left: 14px;
+}
+.recall-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.recall-grid h2 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.recall-grid .card > div {
+  padding-top: 14px;
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.recall-grid button {
+  font-weight: 600;
+  flex: 1;
+}
+.recall-grid button[aria-expanded='false'] {
+  color: var(--brand);
+}
+.recall-grid p {
+  margin-top: 5px;
+  font-size: 14px;
+}
+.question-rule {
+  display: block;
+  margin-top: -10px;
+  padding: 12px 15px;
+  border-radius: 10px;
+  background: var(--soft);
+}
+.mistake .question-rule {
+  margin: 0 0 13px;
+}
+@media screen {
+  .recall-grid p.covered {
+    display: none;
+  }
+}
+@media (max-width: 780px) {
+  .recall-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .section-title .row {
+    gap: 8px;
+  }
+  .section-title .text-btn {
+    font-size: 13px;
+    padding-left: 9px;
+  }
+}
+@media (max-width: 410px) {
+  .section-title .row span {
+    display: none;
+  }
+  .section-title .text-btn {
+    border: 0;
+  }
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 11mm;
+  }
+  body:has(.recall) {
+    --paper: white;
+    --line: #ddd;
+    --ink: #111;
+    --body: #222;
+    --brand: #222;
+    background: white;
+    color: black;
+  }
+  body:has(.recall) :is(.header, footer, .skip, .notice, .actions, .back, .page-head p, .toast) {
+    display: none;
+  }
+  body:has(.recall) main {
+    width: 100%;
+    padding: 0;
+  }
+  .recall .page-head {
+    margin: 0 0 3mm;
+  }
+  .recall h1 {
+    font-size: 16pt;
+  }
+  .recall-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3mm;
+  }
+  .recall-grid .card {
+    break-inside: avoid;
+    box-shadow: none;
+    padding: 3mm;
+    border-radius: 3mm;
+  }
+  .recall-grid h2 {
+    font-size: 12pt;
+  }
+  .recall-grid img {
+    width: 6mm;
+    height: 6mm;
+  }
+  .recall-grid p,
+  .recall-grid button,
+  .recall-grid a {
+    font-size: 9pt;
+    line-height: 1.5;
+  }
+  .recall-grid .card > div {
+    margin-top: 2mm;
+    padding-top: 2mm;
+  }
+  .recall-grid p {
+    margin-top: 1mm;
+  }
+}
 .page-head p {
   margin-top: 6px;
   color: var(--muted);

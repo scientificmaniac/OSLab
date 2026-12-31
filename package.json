@@ -12,7 +12,9 @@
     "preview": "vite preview",
     "test": "vitest run tests/unit",
     "test:e2e": "playwright test",
+    "screenshots": "node scripts/screenshots.mjs",
     "art": "node scripts/pixels.mjs",
+    "bank:check": "tsx scripts/check-bank.ts",
     "schema": "tsx scripts/schema.ts",
     "check": "npm run test && npm run build && npm run test:e2e",
     "format": "prettier --write src tests scripts *.ts package.json tsconfig.json index.html"

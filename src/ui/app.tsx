@@ -15,8 +15,11 @@ export function go(path: string) {
   if (location.hash === '#/' + path) window.scrollTo(0, 0)
   else location.hash = '/' + path
 }
-export function labLink(s: Scenario) {
-  return 'labs/' + s.lab + '?' + new URLSearchParams(s.params)
+export function labLink(s: Scenario, step?: number, review = false) {
+  const fields = new URLSearchParams(s.params)
+  if (step !== undefined) fields.set('_step', String(step))
+  if (review) fields.set('_from', 'mistakes')
+  return 'labs/' + s.lab + '?' + fields
 }
 declare global {
   interface Window {

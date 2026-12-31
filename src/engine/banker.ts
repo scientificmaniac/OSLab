@@ -91,6 +91,7 @@ export const banker: Lab = {
         i,
       )
     }
+    const availableAfterTrial = [...work]
     while (sequence.length < max.length) {
       const i = need.findIndex((v, i) => !sequence.includes(i) && le(v, work))
       if (i === -1) break
@@ -108,6 +109,19 @@ export const banker: Lab = {
       ? `安全序列为 ${sequence.map((i) => 'P' + (i + 1)).join(' → ')}。${request ? '可以批准请求。' : ''}`
       : `无法再找到可完成的进程，状态不安全。${request ? '拒绝请求，撤销试分配。' : '这不代表当前已发生死锁。'}`
     snap(safe ? '通过安全性检查' : '未通过安全性检查', summary)
+    if (request) {
+      // Work 是模拟完成后的向量。最终决策要展示真实分配，不能将 Work 当作 Available。
+      const committed = steps[safe ? 1 : 0]
+      steps.push({
+        title: safe ? '批准请求，保留分配' : '撤销试分配，恢复原状',
+        why: summary + ' 表格展示决策后的实际资源状态，安全检查中的模拟完成不会真正释放资源。',
+        table: committed.table,
+        stats: [
+          ['实际 Available', vec(safe ? availableAfterTrial : free)],
+          ['本次申请', safe ? '批准' : '拒绝'],
+        ],
+      })
+    }
     return { steps, metrics: { safe: Number(safe), grant: Number(safe), count: sequence.length }, summary }
   },
 }
