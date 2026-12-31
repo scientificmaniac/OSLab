@@ -28,7 +28,7 @@ describe('题库接口', () => {
     expect(JSON.parse(readFileSync('public/oslab-bank.schema.json', 'utf8'))).toEqual(
       z.toJSONSchema(packSchema, { target: 'draft-2020-12' }),
     )
-    expect(parseBank(JSON.stringify({ ...pack, questions: original })).questions).toHaveLength(66)
+    expect(parseBank(JSON.stringify({ ...pack, questions: original })).questions).toHaveLength(68)
     expect(new Set(original.map((q) => q.stem)).size).toBe(original.length)
     expect(modules.flatMap((m) => topicsOf(m.id))).toEqual(topics)
     for (const t of topics) expect(original.filter((q) => q.topic === t.id)).toHaveLength(2)

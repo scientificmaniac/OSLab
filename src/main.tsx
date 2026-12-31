@@ -21,6 +21,7 @@ import { labIds } from './engine'
 import { AppContext, go, Icon, Dialog } from './ui/app'
 import { Learn, Finder } from './ui/Learn'
 import Home from './ui/Home'
+import Revision from './ui/Revision'
 import Recall from './ui/Recall'
 import { LabList, Player } from './ui/Labs'
 import { Practice, Quiz, Review } from './ui/Practice'
@@ -152,7 +153,12 @@ function App() {
     if (active) confirm(s)
     else begin(s)
   }
-  const selected = page === 'learn' || page === 'recall' ? '' : page === 'session' ? 'practice' : page
+  const selected =
+    page === 'learn' || page === 'recall'
+      ? ''
+      : page === 'session' || page === 'revision'
+        ? 'practice'
+        : page
   const lab = labIds.find((k) => id === k)
   const mod = modules.find((m) => m.id === id)
   const topic = topics.find((t) => t.id === id)
@@ -162,7 +168,9 @@ function App() {
     show('settings')
   }
   const content =
-    page === 'recall' ? (
+    page === 'revision' ? (
+      <Revision />
+    ) : page === 'recall' ? (
       <Recall />
     ) : page === 'learn' && topic ? (
       <Learn id={id} />

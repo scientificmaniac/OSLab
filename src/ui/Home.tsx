@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { modules, topics, topicsOf } from '../course/topics'
 import { day, assemble, mistakes, dueNow, session } from '../course/study'
+import { RevisionLink } from './Revision'
 import { labs } from '../engine'
 import { Icon, Progress, Tile, useApp } from './app'
 export default function Home() {
@@ -76,6 +77,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      <RevisionLink />
       <div className="dashboard">
         <div className="chapters">
           <div className="section-title">

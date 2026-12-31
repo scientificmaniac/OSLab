@@ -45,3 +45,8 @@
 [动画入门](screenshots/guide.png) · [并排对照](screenshots/contrast.png) · [手机实验](screenshots/phone-guide.png) · [桌面首页](screenshots/home.png) · [窄屏首页](screenshots/phone.png) · [页面置换](screenshots/page-replacement.png) · [答错后的回看入口](screenshots/challenge.png)
 
 截图由 `npm run screenshots` 在全新 Chrome 上下文中生成，答错为主动输入，用于展示复盘路径。未组织真实学生可用性研究，也未进行实体手机、Safari、Firefox、实体打印机或真实教材配套题库测试。实验是简化教学模型，未测量真实内核和硬件性能。
+
+## 期末复习分支
+
+- 云端使用 Linux、Node.js 24.22.3 和 Chromium 156。执行 `npm ci`、`npm test`、`npm run build`。新增单测核验章节覆盖、推荐优先级、原参数、复习间隔、专题去重和空任务状态。320 px 浏览器从首页按章定位 3.5，答错后复习，切换专题并验证未完成答卷保护。
+- 云端托管浏览器禁止访问 `file://`，基线的两项本地文件测试因此无法进入页面。默认测试仍走本地文件。受限环境可执行 `OSLAB_EXECUTABLE_PATH=/usr/bin/chromium OSLAB_STANDALONE_FIXTURE=1 npm run test:e2e`。此模式关闭测试上下文的网络，仅为主文档提供构建后的 `dist/OSLab.html` 原始内容，断言没有额外 HTTP 请求。它可以检验单文件交互与资源自包含，无法验证本机双击打开时的协议权限和存储行为。

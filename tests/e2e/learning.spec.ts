@@ -1,6 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { pathToFileURL } from 'node:url'
-import { resolve } from 'node:path'
+import { standalone } from '../standalone'
 import { readFileSync } from 'node:fs'
 import { parseBank } from '../../src/course/import'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -33,7 +32,7 @@ test('从章节课到推演、今日目标、夜间主题与搜索', async ({ pa
   await page.getByText('学习首页').click()
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await expect(page.locator('.section-title')).toContainText('已学 1 / 33')
+  await expect(page.locator('.section-title')).toContainText('已学 1 / 34')
   await page.getByText('继续学习').click()
   await expect(page.locator('.lesson h1')).toHaveText('进程状态与 PCB')
   await page.keyboard.press('Control+k')
@@ -178,14 +177,10 @@ test('题库拒绝错误输入、确认后入库、刷新、独立组卷与移�
   await expect(page.locator('main')).toContainText('还没有导入题库')
   expect(errors).toEqual([])
 })
-test('单文件完全断网可操作，图像和题库模板完整', async ({ page, context }) => {
+test('单文件完全断网可操作，图像和题库模板完整', async ({ page }) => {
   const errors = checkErrors(page)
-  const external: string[] = []
-  page.on('request', (r) => {
-    if (r.url().startsWith('http')) external.push(r.url())
-  })
-  await context.setOffline(true)
-  await page.goto(pathToFileURL(resolve('dist/OSLab.html')).href)
+  const { url, requests: external } = await standalone(page)
+  await page.goto(url)
   await expect(page.locator('h1')).toHaveText('操作系统学习站')
   expect(
     await page

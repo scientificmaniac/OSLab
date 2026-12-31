@@ -213,6 +213,10 @@ export function Practice({ module, pack }: { module?: ModuleId; pack: string | n
           </button>
         </section>
         <aside className="stack">
+          <a className="btn light" href="#/revision">
+            期末复习 · 掌握度与专题突破
+            <ArrowRight />
+          </a>
           <section className="card pad">
             <h2>
               <Target />
@@ -463,6 +467,9 @@ export function Quiz({ s }: { s: Session }) {
             )}
             <a className="btn" href="#/practice">
               重新组卷
+            </a>
+            <a className="btn" href="#/revision">
+              查看掌握度
             </a>
           </div>
         </div>
