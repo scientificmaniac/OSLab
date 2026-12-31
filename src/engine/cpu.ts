@@ -39,7 +39,7 @@ export const cpu: Lab = {
       steps.push({
         title,
         why,
-        visual: { type: 'timeline', bars: [...bars] },
+        visual: { type: 'timeline', bars: [...bars], ready: ready.map((p) => p.id) },
         stats: [
           ['当前时刻', t],
           ['就绪进程', ready.map((p) => p.id).join(' · ') || '无'],

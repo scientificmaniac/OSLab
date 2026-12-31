@@ -226,10 +226,17 @@ export function Envelope({ id }: { id: number }) {
     <g stroke={ink} strokeWidth="2.4" strokeLinejoin="round">
       <rect x="-34" y="-24" width="68" height="48" rx="5" fill="white" />
       <path d="M-32 21L-6 -3H6L32 21" fill="#e3eeff" />
-      <path d="M-33 -20L0 6L33 -20" fill={pigments[id - 1]} />
-      <circle cx="0" cy="4" r="13" fill={pigments[id - 1]} stroke="white" strokeWidth="1.7" />
+      <path d="M-33 -20L0 6L33 -20" fill={pigments[(id - 1) % pigments.length]} />
+      <circle
+        cx="0"
+        cy="4"
+        r="13"
+        fill={pigments[(id - 1) % pigments.length]}
+        stroke="white"
+        strokeWidth="1.7"
+      />
       <g stroke="none">
-        <Text x={0} y={4} color="white">
+        <Text x={0} y={4} color="white" size={id > 9 ? 14 : 18}>
           {id}
         </Text>
       </g>

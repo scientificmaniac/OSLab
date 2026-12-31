@@ -50,6 +50,14 @@ export const banker: Lab = {
       steps.push({
         title,
         why,
+        operation: {
+          type: 'bank',
+          stock: [...work],
+          remaining: need.map((row) => [...row]),
+          alloc: alloc.map((row) => [...row]),
+          completed: [...sequence],
+          actual: steps.length === 0,
+        },
         stats: [
           ['Work', vec(work)],
           ['已模拟完成', sequence.map((i) => 'P' + (i + 1)).join(' → ') || '无'],
@@ -116,6 +124,8 @@ export const banker: Lab = {
         title: safe ? '批准请求，保留分配' : '撤销试分配，恢复原状',
         why: summary + ' 表格展示决策后的实际资源状态，安全检查中的模拟完成不会真正释放资源。',
         table: committed.table,
+        operation:
+          committed.operation?.type === 'bank' ? { ...committed.operation, actual: true } : undefined,
         stats: [
           ['实际 Available', vec(safe ? availableAfterTrial : free)],
           ['本次申请', safe ? '批准' : '拒绝'],

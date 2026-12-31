@@ -24,13 +24,14 @@ export const disk: Lab = {
     let current = head,
       total = 0,
       count = 0
+    const served: number[] = []
     const points = [head],
       steps: Step[] = []
     const snap = (title: string, why: string) =>
       steps.push({
         title,
         why,
-        visual: { type: 'disk', points: [...points], limit },
+        visual: { type: 'disk', points: [...points], limit, served: [...served] },
         stats: [
           ['当前柱面', current],
           ['累计移动', total],
@@ -43,7 +44,10 @@ export const disk: Lab = {
       const d = Math.abs(current - dest)
       total += d
       points.push(dest)
-      if (serve) count++
+      if (serve) {
+        count++
+        served.push(dest)
+      }
       const from = current
       current = dest
       snap(

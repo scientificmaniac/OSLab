@@ -27,11 +27,17 @@ export const page: Lab = {
       faults = 0,
       evictions = 0
     const steps: Step[] = []
-    const snap = (title: string, why: string) =>
+    const snap = (title: string, why: string, cleared: number[] = []) =>
       steps.push({
         title,
         why,
-        visual: { type: 'pages', refs, size, columns: [...columns] },
+        visual: {
+          type: 'pages',
+          refs,
+          size,
+          columns: [...columns],
+          clock: p.algo === 'CLOCK' ? { hand, bits: [...bits], cleared } : undefined,
+        },
         stats: [
           ['缺页', faults],
           ['命中', columns.length - faults],
@@ -48,6 +54,7 @@ export const page: Lab = {
     refs.forEach((ref, i) => {
       let index = frames.indexOf(ref)
       const fault = index < 0
+      const cleared: number[] = []
       let why = `页 ${ref} 已在框 ${index}，无需调入。`
       if (fault) {
         faults++
@@ -70,7 +77,6 @@ export const page: Lab = {
             index = future.indexOf(Math.max(...future))
             why = '向后看，最晚再用或不再使用的是'
           } else {
-            const cleared: number[] = []
             while (bits[hand]) {
               bits[hand] = 0
               cleared.push(hand)
@@ -88,7 +94,7 @@ export const page: Lab = {
       used[index] = i
       bits[index] = 1
       columns.push({ fault, frames: [...frames], index })
-      snap(`访问页 ${ref} · ${fault ? '缺页' : '命中'}`, why)
+      snap(`访问页 ${ref} · ${fault ? '缺页' : '命中'}`, why, cleared)
     })
     const rate = round((100 * faults) / refs.length)
     return {

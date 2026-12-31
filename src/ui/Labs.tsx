@@ -2,17 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
   BookOpen,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   Play,
-  Pause,
-  RefreshCw,
-  FlaskConical,
-  SlidersHorizontal,
   ChartNoAxesColumn,
-  RotateCcw,
+  Columns2,
   Lightbulb,
   ArrowLeft,
   PencilLine,
@@ -28,6 +20,9 @@ import { Worksheet } from '../guide/Worksheet'
 import { Book } from '../guide/Art'
 import { challenge } from '../course/challenge'
 import { session } from '../course/study'
+import { Parameters } from '../live/Parameters'
+import { PolicyPicker, Studio } from '../live/Studio'
+import { alternative, bookmark, contrastData, program, remap, type Bookmark } from '../live/playback'
 export function LabList() {
   const [filter, choose] = useState('all')
   return (
@@ -387,7 +382,7 @@ function Frame({ step }: { step: Step }) {
 function compare(lab: Lab, p: Params) {
   const options = lab.fields.find((f) => f.key === 'algo')?.options
   if (!options) return []
-  return options.map((algo) => ({ algo, ...run(lab, { ...p, algo }) }))
+  return options.map((algo) => ({ algo, summary: run(lab, { ...p, algo }).summary }))
 }
 export function Player({ id, query }: { id: LabId; query: string }) {
   const lab = labs[id],
@@ -401,54 +396,116 @@ export function Player({ id, query }: { id: LabId; query: string }) {
   const [p, set] = useState<Params>(() =>
     Object.fromEntries(lab.fields.map((f) => [f.key, preset.get(f.key) ?? first[f.key]])),
   )
-  const [index, jump] = useState(Number.isInteger(resume) && resume >= 0 ? resume : 0),
+  const [index, jump] = useState<number | Bookmark>(Number.isInteger(resume) && resume >= 0 ? resume : 0),
     [speed, rate] = useState(1),
     [playing, play] = useState(false)
   const [comparison, toggle] = useState(false)
+  const [second, pair] = useState<string>()
+  const [original, rememberInput] = useState<{ params: Params; point: Bookmark }>()
+  const [side, select] = useState(0)
+  const [preserve, pin] = useState<boolean>()
+  const keeping = preserve ?? !!second
+  const stage = useRef<HTMLDivElement>(null)
   const result = useMemo(() => {
     try {
-      return { data: run(lab, p) }
+      return { plan: program(id, p, second) }
     } catch (e) {
       return { error: (e as Error).message }
     }
-  }, [lab, p])
-  const data = result.data,
-    n = data ? data.steps.length - 1 : 0
-  const rows = useMemo(() => (data && comparison ? compare(lab, p) : []), [p, lab, data, comparison])
-  const i = Math.min(index, n)
+  }, [id, p, second])
+  const plan = result.plan,
+    n = (plan?.moments.length ?? 1) - 1
+  const rows = useMemo(() => (plan && comparison ? compare(lab, p) : []), [p, lab, plan, comparison])
+  const i = plan ? remap(plan, index) : 0,
+    selected = second ? side : 0
+  const frame = plan?.moments[i].frames[selected],
+    lane = plan?.lanes[selected]
   useEffect(() => {
     if (!playing || intro || i >= n) {
       play(false)
       return
     }
-    const timer = setTimeout(() => jump(i + 1), 1900 / speed)
+    const timer = setTimeout(() => jump(i + 1), 2450 / speed)
     return () => clearTimeout(timer)
   }, [playing, i, n, speed, intro])
-  function move(index: number) {
-    jump(Math.min(n, Math.max(0, index)))
+  useEffect(() => {
+    const pause = () => {
+      if (document.hidden) play(false)
+    }
+    document.addEventListener('visibilitychange', pause)
+    return () => document.removeEventListener('visibilitychange', pause)
+  }, [])
+  function move(k: number) {
+    jump(Math.min(n, Math.max(0, k)))
     play(false)
   }
-  function change(next: Params) {
+  function update(next: Params, b?: string, keep = false) {
     if (
       id === 'cpu' &&
       next.algo !== 'RR' &&
-      (!/^\d+$/.test(next.q) || Number(next.q) < 1 || Number(next.q) > 99)
+      b !== 'RR' &&
+      (!/^\d+$/.test(next.q.trim()) || Number(next.q) < 1 || Number(next.q) > 99)
     )
       next = { ...next, q: '2' }
+    play(false)
+    jump(keep ? (plan ? bookmark(plan, i) : index) : 0)
     set(next)
-    move(0)
+    pair(b)
     toggle(false)
+  }
+  function change(next: Params, reset = false) {
+    rememberInput(undefined)
+    update(next, second, keeping && !reset)
+  }
+  function example() {
+    if (original) {
+      update({ ...original.params, algo: p.algo }, second)
+      jump(original.point)
+      rememberInput(undefined)
+    } else if (plan && second) {
+      rememberInput({ params: p, point: bookmark(plan, i) })
+      update(contrastData(id, p.algo, second), second)
+    }
+  }
+  function choose(a: string, b: string) {
+    update({ ...p, algo: a }, b, true)
+  }
+  function setMode(b?: string) {
+    update(p, b, true)
+    select(0)
+    // The parameter strip moves above the stage in split view. Keep both
+    // animations and their transport in sight when switching layouts.
+    requestAnimationFrame(() => {
+      if (!stage.current || document.querySelector('dialog[open]')) return
+      const top = stage.current.parentElement!.getBoundingClientRect().top
+      const bottom = stage.current
+        .querySelector('.live-insight,.movie-controller')
+        ?.getBoundingClientRect().bottom
+      if ((bottom && bottom > window.innerHeight - 8) || top < 0) {
+        const anchor = window.innerWidth <= 860 ? stage.current : stage.current.parentElement!
+        anchor.scrollIntoView({ block: 'start' })
+      }
+    })
+  }
+  function flipMode() {
+    setMode(second ? undefined : alternative(id, p.algo))
   }
   useEffect(() => {
     if (intro) return
     const onKey = (e: KeyboardEvent) => {
       if (
-        document.querySelector('dialog[open]') ||
-        /INPUT|TEXTAREA|SELECT|BUTTON|A/.test((e.target as HTMLElement).tagName)
+        e.defaultPrevented ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        document.querySelector('dialog[open]:not(.studio-zoom)') ||
+        /INPUT|TEXTAREA|SELECT|A$/.test((e.target as HTMLElement).tagName)
       )
         return
-      if (e.key === 'ArrowRight') move(i + 1)
-      if (e.key === 'ArrowLeft') move(i - 1)
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault()
+        move(i + (e.key === 'ArrowRight' ? 1 : -1))
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -462,6 +519,9 @@ export function Player({ id, query }: { id: LabId; query: string }) {
           remember(position)
           if (params) {
             set(params)
+            select(0)
+            rememberInput(undefined)
+            pair(undefined)
             jump(step || 0)
             toggle(false)
           }
@@ -495,14 +555,21 @@ export function Player({ id, query }: { id: LabId; query: string }) {
           {!query && (
             <button
               className="btn primary"
-              disabled={!data}
+              disabled={!lane}
               onClick={() => {
                 play(false)
-                start(session(challenge({ lab: id, params: p }), 'practice', lab.name + ' · 手算挑战'))
+                if (lane)
+                  start(
+                    session(
+                      challenge({ lab: id, params: lane.params }),
+                      'practice',
+                      lab.name + ' · 手算挑战',
+                    ),
+                  )
               }}
             >
               <PencilLine size={16} />
-              用当前参数出题
+              {second ? '按图 ' + (selected === 0 ? 'A' : 'B') + ' 出题' : '用当前参数出题'}
             </button>
           )}
           <a className="btn" href={'#/learn/' + lab.topic}>
@@ -511,167 +578,83 @@ export function Player({ id, query }: { id: LabId; query: string }) {
           </a>
         </div>
       </Heading>
-      <div className="two-col lab-page">
-        <aside className="card settings stack">
-          <div className="between">
-            <h2>
-              <SlidersHorizontal />
-              实验参数
-            </h2>
-            <button className="icon" aria-label="重置参数" title="重置参数" onClick={() => change(first)}>
-              <RotateCcw size={17} />
-            </button>
-          </div>
-          <div className="chips dense">
-            {Object.entries(lab.presets).map(([k, v]) => (
-              <button
-                key={k}
-                onClick={() => change(v)}
-                aria-pressed={Object.keys(v).every((key) => v[key] === p[key])}
-              >
-                {k}
-              </button>
-            ))}
-          </div>
-          {lab.fields
-            .filter((f) => f.key !== 'q' || p.algo === 'RR')
-            .map((f) => (
-              <div className="lab-field" key={f.key}>
-                <label htmlFor={'param-' + f.key}>
-                  {f.label}
-                  {f.options ? (
-                    <select
-                      id={'param-' + f.key}
-                      aria-label={f.label}
-                      aria-describedby={f.key === 'algo' ? 'strategy-rule' : undefined}
-                      value={p[f.key]}
-                      onChange={(e) => change({ ...p, [f.key]: e.target.value })}
-                    >
-                      {f.options.map((o) => (
-                        <option key={o}>{o}</option>
-                      ))}
-                    </select>
-                  ) : ['jobs', 'alloc', 'max', 'events', 'refs', 'table', 'occupied'].includes(f.key) ? (
-                    <textarea
-                      id={'param-' + f.key}
-                      rows={['max', 'jobs', 'alloc'].includes(f.key) ? 3 : 2}
-                      maxLength={600}
-                      value={p[f.key]}
-                      onChange={(e) => change({ ...p, [f.key]: e.target.value })}
-                    />
-                  ) : (
-                    <input
-                      id={'param-' + f.key}
-                      maxLength={600}
-                      value={p[f.key]}
-                      onChange={(e) => change({ ...p, [f.key]: e.target.value })}
-                    />
-                  )}
-                  {f.hint && <small>{f.hint}</small>}
-                </label>
-                {f.key === 'algo' && (
-                  <small id="strategy-rule" className="plain-rule" aria-live="polite">
-                    {shortRule(id, p.algo)}
-                  </small>
-                )}
-              </div>
-            ))}
-          <div className="rules">
-            <b>推演约定</b>
-            <p>{lab.rule}</p>
-          </div>
-        </aside>
-        <div className="stack stage">
+      <div className={'two-col lab-page live-page' + (second ? ' paired' : '')}>
+        <Parameters
+          lab={lab}
+          p={p}
+          second={second}
+          change={change}
+          keeping={keeping}
+          pin={pin}
+          defaultParams={second ? { ...first, algo: p.algo } : first}
+        />
+        <div className="stack stage" ref={stage}>
           <section className="card player">
-            <div className="between">
-              <h2>
-                <FlaskConical />
-                逐步推演
-              </h2>
-              {data && (
-                <span className="tag">
-                  第 {i} / {n} 步
-                </span>
-              )}
-            </div>
-            {!data ? (
-              <p className="warn" role="alert">
-                {result.error}
-              </p>
+            {!plan || !frame || !lane ? (
+              <>
+                {second && (
+                  <>
+                    <button className="btn light" onClick={flipMode}>
+                      返回单屏
+                    </button>
+                    <PolicyPicker id={id} values={[p.algo, second]} choose={choose} />
+                  </>
+                )}
+                <p className="warn" role="alert">
+                  {result.error}
+                </p>
+              </>
             ) : (
               <>
-                <input
-                  type="range"
-                  className="range"
-                  aria-label="推演进度"
-                  min={0}
-                  max={n}
-                  value={i}
-                  onChange={(e) => move(Number(e.target.value))}
+                <Studio
+                  plan={plan}
+                  position={i}
+                  example={example}
+                  canRestore={!!original}
+                  speed={speed}
+                  playing={playing}
+                  move={move}
+                  play={play}
+                  rate={rate}
+                  choose={choose}
+                  flipMode={flipMode}
                 />
-                <div className="transport">
-                  <button
-                    className="icon"
-                    disabled={!i}
-                    aria-label="回到起点"
-                    title="回到起点"
-                    onClick={() => move(0)}
-                  >
-                    <ChevronsLeft />
-                  </button>
-                  <button className="btn" disabled={!i} onClick={() => move(i - 1)}>
-                    <ChevronLeft />
-                    上一步
-                  </button>
-                  <button
-                    className="btn primary"
-                    onClick={() => {
-                      if (i === n) jump(0)
-                      play(!playing)
-                    }}
-                  >
-                    {playing ? <Pause /> : i === n ? <RefreshCw /> : <Play />}
-                    {playing ? '暂停' : i === n ? '重播' : '播放'}
-                  </button>
-                  <button className="btn" disabled={i === n} onClick={() => move(i + 1)}>
-                    下一步
-                    <ChevronRight />
-                  </button>
-                  <button
-                    className="icon"
-                    aria-label="跳到结果"
-                    title="跳到结果"
-                    disabled={i === n}
-                    onClick={() => move(n)}
-                  >
-                    <ChevronsRight />
-                  </button>
-                  <select aria-label="播放速度" value={speed} onChange={(e) => rate(+e.target.value)}>
-                    {[0.5, 1, 1.5, 2, 3].map((s) => (
-                      <option value={s} key={s}>
-                        {s}×
-                      </option>
+                {second && (
+                  <div className="detail-selector chips" aria-label="查看计算明细">
+                    {plan.lanes.map(({ params }, k) => (
+                      <button key={k} aria-pressed={k === selected} onClick={() => select(k)}>
+                        {k === 0 ? 'A' : 'B'} · {params.algo} 计算明细
+                      </button>
                     ))}
-                  </select>
-                </div>
-                <Frame step={data.steps[i]} />
+                  </div>
+                )}
+                <Frame step={frame.step} />
                 <Worksheet
                   id={id}
-                  params={p}
-                  at={i}
-                  step={data.steps[i]}
-                  before={data.steps[Math.max(0, i - 1)]}
+                  params={lane.params}
+                  at={frame.at}
+                  step={frame.step}
+                  before={frame.before}
                 />
                 {i === n && (
                   <div className="summary">
                     <b>推演结果</b>
-                    <p>{data.summary}</p>
+                    {plan.lanes.map((l, k) => (
+                      <p key={k}>
+                        {second && (
+                          <strong>
+                            {k === 0 ? 'A' : 'B'} · {l.params.algo}　
+                          </strong>
+                        )}
+                        {l.trace.summary}
+                      </p>
+                    ))}
                   </div>
                 )}
               </>
             )}
           </section>
-          {data && p.algo && (
+          {plan && p.algo && (
             <section className="card compare">
               <button className="between" aria-expanded={comparison} onClick={() => toggle(!comparison)}>
                 <h2>
@@ -687,6 +670,16 @@ export function Player({ id, query }: { id: LabId; query: string }) {
                     <p>{r.summary}</p>
                     <small>{shortRule(id, r.algo)}</small>
                   </div>
+                  {r.algo !== p.algo && r.algo !== second && (
+                    <button
+                      className="text-btn"
+                      onClick={() => {
+                        setMode(r.algo)
+                      }}
+                    >
+                      <Columns2 size={16} />与{second ? ' A' : '它'}并排
+                    </button>
+                  )}
                 </div>
               ))}
             </section>

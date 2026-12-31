@@ -28,17 +28,50 @@ export type Cell = string | number
 export type Table = { head: string[]; body: Cell[][]; active?: number[] }
 export type Visual =
   | { type: 'states'; state: number; previous?: number }
-  | { type: 'timeline'; bars: { id: string; start: number; end: number }[] }
+  | {
+      type: 'timeline'
+      ready: string[]
+      running?: string
+      bars: { id: string; start: number; end: number }[]
+    }
   | { type: 'slots'; slots: Cell[]; selected?: number[]; caption: string }
   | {
       type: 'pages'
       refs: number[]
       columns: { fault: boolean; frames: Cell[]; index: number }[]
       size: number
+      clock?: { hand: number; bits: number[]; cleared: number[] }
     }
-  | { type: 'disk'; points: number[]; limit: number }
+  | { type: 'disk'; points: number[]; limit: number; served: number[] }
   | { type: 'flow'; labels: string[] }
-export type Step = { title: string; why: string; stats?: [string, Cell][]; table?: Table; visual?: Visual }
+// Typed event data lets the interactive scenes follow the engine without
+// decoding translated explanations or guessing an actor from the step number.
+export type Operation =
+  | {
+      type: 'buffer'
+      actor: string
+      waiting: string[]
+      active: 'reserve' | 'lock' | 'insert' | 'remove' | 'release' | 'signal'
+      item?: number
+      woke?: string
+    }
+  | { type: 'mail'; actor: string; waiting: string[]; delivered?: string; refused: boolean }
+  | {
+      type: 'bank'
+      stock: number[]
+      remaining: number[][]
+      alloc: number[][]
+      completed: number[]
+      actual: boolean
+    }
+export type Step = {
+  operation?: Operation
+  title: string
+  why: string
+  stats?: [string, Cell][]
+  table?: Table
+  visual?: Visual
+}
 export type Trace = { steps: Step[]; metrics: Record<string, number>; summary: string }
 
 export function check(value: unknown, message: string): asserts value {

@@ -1,4 +1,4 @@
-import { check, field, integer, tokens, type Lab, type Step } from './core'
+import { check, field, integer, tokens, type Lab, type Step, type Operation } from './core'
 export const stateNames = ['新建', '就绪', '运行', '阻塞', '终止']
 const transitions: Record<string, [number, number, string]> = {
   接纳: [0, 1, '所需资源就位，进入就绪队列等待处理机。'],
@@ -90,10 +90,22 @@ export const buffer: Lab = {
     const waiting: Task[] = []
     let counter = 0,
       blocked = 0
-    const snap = (title: string, why: string) =>
+    type Action = Extract<Operation, { type: 'buffer' }>['active']
+    const snap = (
+      title: string,
+      why: string,
+      actor?: string,
+      active?: Action,
+      item?: number,
+      woke?: string,
+    ) =>
       steps.push({
         title,
         why,
+        operation:
+          actor && active
+            ? { type: 'buffer', actor, active, item, woke, waiting: waiting.map((t) => t.name) }
+            : undefined,
         visual: {
           type: 'slots',
           slots: Array.from({ length: size }, (_, i) => items[i] ?? '—'),
@@ -124,6 +136,8 @@ export const buffer: Lab = {
         snap(
           `${name} · P(${take})`,
           `${take} 减 1 后为 ${sem[take]}。${wait ? '资源不足，进入阻塞队列，不占用互斥锁。' : '成功预订一个' + (produce ? '空位。' : '产品。')}`,
+          name,
+          'reserve',
         )
         if (wait) return
       }
@@ -131,20 +145,29 @@ export const buffer: Lab = {
       snap(
         `${name} · P(mutex)`,
         (woken ? '唤醒后从原 P 操作之后继续，无需重复申请。' : '') + '进入临界区。',
+        name,
+        'lock',
       )
-      if (produce) items.push(++counter)
-      else items.shift()
+      const product = produce ? ++counter : items.shift()
+      if (produce) items.push(product!)
       snap(
         name + (produce ? ' · 放入产品' : ' · 取出产品'),
         `当前有 ${items.length} 件产品。此时仍持有互斥锁。`,
+        name,
+        produce ? 'insert' : 'remove',
+        product,
       )
       sem.mutex++
-      snap(`${name} · V(mutex)`, '退出临界区，先释放互斥锁。')
+      snap(`${name} · V(mutex)`, '退出临界区，先释放互斥锁。', name, 'release')
       sem[give]++
       const wake = sem[give] <= 0 ? waiting.shift() : undefined
       snap(
         `${name} · V(${give})`,
         `${give} 加 1。${wake ? '把资源交给被唤醒的 ' + wake.name + '。' : '暂无等待该资源的线程。'}`,
+        name,
+        'signal',
+        undefined,
+        wake?.name,
       )
       if (wake) execute(wake, true)
     }
@@ -182,15 +205,19 @@ export const mail: Lab = {
     let delivered = 0,
       failed = 0,
       seq = 0
-    const snap = (title: string, why: string) =>
+    const snap = (title: string, why: string, actor?: string, deliveredMessage?: string, refused = false) =>
       steps.push({
         title,
         why,
         visual: {
           type: 'slots',
           slots: Array.from({ length: size }, (_, i) => queue[i] ?? '—'),
+
           caption: '信箱 · 从左侧接收',
         },
+        operation: actor
+          ? { type: 'mail', actor, waiting: [...waiting], delivered: deliveredMessage, refused }
+          : undefined,
         stats: [
           ['已交付', delivered],
           ['失败', failed],
@@ -204,6 +231,8 @@ export const mail: Lab = {
         id = send ? 'M' + ++seq : 'R' + (i + 1)
       const title = send ? '发送 ' + id : '接收请求 ' + id
       let why = ''
+      let deliveredMessage: string | undefined
+      const failures = failed
       if ((send && queue.length === size) || (!send && !queue.length)) {
         const block = p.algo === '阻塞'
         if (block) waiting.push(id)
@@ -212,6 +241,7 @@ export const mail: Lab = {
       } else if (send) {
         if (waiting.length) {
           delivered++
+          deliveredMessage = id
           why = `${id} 直接交付给等待中的 ${waiting.shift()}。`
         } else {
           queue.push(id)
@@ -219,14 +249,15 @@ export const mail: Lab = {
         }
       } else {
         delivered++
-        why = `收到队首消息 ${queue.shift()}。`
+        deliveredMessage = queue.shift()
+        why = `收到队首消息 ${deliveredMessage}。`
         if (waiting.length) {
           const m = waiting.shift()!
           queue.push(m)
           why += `唤醒等待的发送进程，${m} 进入信箱。`
         }
       }
-      snap(title, why)
+      snap(title, why, id, deliveredMessage, failed > failures)
     })
     return {
       steps,

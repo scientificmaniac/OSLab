@@ -19,7 +19,7 @@ import {
 import type { SceneProps } from './lessons'
 import { useStages } from './useStages'
 
-export function ProcessScene({ frame, index }: SceneProps) {
+export function ProcessScene({ frame, index }: Pick<SceneProps, 'frame' | 'index'>) {
   if (frame.visual?.type !== 'states') return null
   const { state, previous } = frame.visual
   const x = [70, 233, 428, 590, 330]
