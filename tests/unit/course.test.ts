@@ -17,7 +17,7 @@ import {
   session,
   type Plan,
 } from '../../src/course/study'
-import { topics, modules, moduleFor, topicsOf } from '../../src/course/topics'
+import { topics, modules, coreModules, moduleFor, topicsOf } from '../../src/course/topics'
 import { labIds, labs, simulate } from '../../src/engine'
 const template = readFileSync('public/example-bank.json', 'utf8')
 const pack = parseBank(template)
@@ -28,7 +28,7 @@ describe('题库接口', () => {
     expect(JSON.parse(readFileSync('public/oslab-bank.schema.json', 'utf8'))).toEqual(
       z.toJSONSchema(packSchema, { target: 'draft-2020-12' }),
     )
-    expect(parseBank(JSON.stringify({ ...pack, questions: original })).questions).toHaveLength(68)
+    expect(parseBank(JSON.stringify({ ...pack, questions: original })).questions).toHaveLength(110)
     expect(new Set(original.map((q) => q.stem)).size).toBe(original.length)
     expect(modules.flatMap((m) => topicsOf(m.id))).toEqual(topics)
     for (const t of topics) expect(original.filter((q) => q.topic === t.id)).toHaveLength(2)
@@ -93,9 +93,9 @@ describe('动态出题、题源隔离和组卷', () => {
       const list = assemble(initial(), plan, i)
       expect(assemble(initial(), plan, i)).toEqual(list)
       expect(new Set(list.map((q) => q.stem)).size).toBe(20)
-      expect(new Set(list.map((q) => moduleFor(q.topic).id)).size).toBe(6)
+      expect(new Set(list.map((q) => moduleFor(q.topic).id)).size).toBe(modules.length)
     }
-    for (const m of modules) {
+    for (const m of coreModules) {
       const list = assemble(
         initial(),
         { ...plan, modules: [m.id], source: 'generate', difficulty: 'advanced' },

@@ -5,9 +5,11 @@ import { readiness, revisionSet, tracks } from '../../src/course/revision'
 import { initial, record } from '../../src/course/study'
 import { topics } from '../../src/course/topics'
 
-it('期末复习覆盖第 2～8 章所有一级小节，已读和答题分别统计', () => {
-  expect(topics.map((t) => t.id)).toEqual(
-    [4, 6, 5, 5, 3, 5, 6].flatMap((n, i) => Array.from({ length: n }, (_, j) => i + 2 + '.' + (j + 1))),
+it('期末复习覆盖第 0～10 章所有一级小节，已读和答题分别统计', () => {
+  expect(topics.map((t) => t.id).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))).toEqual(
+    [4, 6, 4, 6, 5, 5, 3, 5, 6, 5, 6].flatMap((n, i) =>
+      Array.from({ length: n }, (_, j) => i + '.' + (j + 1)),
+    ),
   )
   const p = { ...initial(), completed: topics.map((t) => t.id) }
   expect(readiness(p).every((r) => r.stage === '待检验')).toBe(true)

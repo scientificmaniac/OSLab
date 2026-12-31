@@ -14,7 +14,7 @@ function checkErrors(page: Page) {
 test('从章节课到推演、今日目标、夜间主题与搜索', async ({ page }) => {
   const errors = checkErrors(page)
   await page.goto('/')
-  await expect(page.locator('.chapter')).toHaveCount(6)
+  await expect(page.locator('.chapter')).toHaveCount(8)
   await button(page, '设置学习目标').click()
   await page.getByRole('spinbutton').fill('16')
   await button(page, '保存设置').click()
@@ -32,7 +32,7 @@ test('从章节课到推演、今日目标、夜间主题与搜索', async ({ pa
   await page.getByText('学习首页').click()
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await expect(page.locator('.section-title')).toContainText('已学 1 / 34')
+  await expect(page.locator('.section-title')).toContainText('已学 1 / 55')
   await page.getByText('继续学习').click()
   await expect(page.locator('.lesson h1')).toHaveText('进程状态与 PCB')
   await page.keyboard.press('Control+k')

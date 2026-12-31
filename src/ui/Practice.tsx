@@ -109,10 +109,13 @@ export function Practice({ module, pack }: { module?: ModuleId; pack: string | n
               <button
                 className="text-btn"
                 onClick={() =>
-                  update({ ...plan, modules: plan.modules.length === 6 ? [] : modules.map((m) => m.id) })
+                  update({
+                    ...plan,
+                    modules: plan.modules.length === modules.length ? [] : modules.map((m) => m.id),
+                  })
                 }
               >
-                {plan.modules.length === 6 ? '清空选择' : '全选章节'}
+                {plan.modules.length === modules.length ? '清空选择' : '全选章节'}
               </button>
             </div>
             <div className="module-picker">

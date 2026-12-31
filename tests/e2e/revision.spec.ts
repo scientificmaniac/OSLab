@@ -5,7 +5,7 @@ test('手机从首页查看掌握度、定位同步实例、做专题并保留�
   await page.goto('/')
   await page.getByRole('link', { name: /期末复习/ }).click()
   await expect(page.locator('.revision-plan .revision-row')).toHaveCount(5)
-  await expect(page.locator('.mastery .revision-row')).toHaveCount(34)
+  await expect(page.locator('.mastery .revision-row')).toHaveCount(55)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   await page.getByLabel('筛选掌握度章节').selectOption('sync')
   await expect(page.locator('.mastery .revision-row')).toHaveCount(6)

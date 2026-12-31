@@ -531,3 +531,39 @@ function badges() {
   save('files')
 }
 badges()
+
+// 补充章节沿用 36 × 36 的像素图标。
+function courseBadges() {
+  canvas(36)
+  box(1, 6, 34, 25, '22406b', 3)
+  box(2, 7, 32, 22, '388fcf', 2)
+  for (const x of [4, 18]) {
+    box(x, 4, 14, 23, '234e7e', 2)
+    box(x + 1, 5, 12, 21, 'bbdefa', 2)
+    rect(x + 2, 5, 10, 18, 'fffbea')
+    for (let i = 0; i < 4; i++) rect(x + 3, 10 + i * 3, i === 3 ? 5 : 8, 1, '6485cc')
+  }
+  rect(22, 5, 4, 9, 'e76248')
+  dot(23, 13, 'fffbea')
+  dot(24, 13, 'fffbea')
+  save('foundation')
+
+  canvas(36)
+  for (const j of [1, 0]) {
+    const x = 1 + j * 7,
+      y = 3 + j * 7
+    box(x, y, 27, 22, '36316d', 2)
+    box(x + 1, y + 1, 25, 20, j ? '7173d0' : '9a9cff', 1)
+    rect(x + 2, y + 6, 23, 14, j ? 'b0c4ff' : '293564')
+    for (let i = 0; i < 3; i++) rect(x + 3 + i * 4, y + 2, 2, 2, 'e6f6ff')
+    if (!j) {
+      for (let i = 0; i < 4; i++) {
+        rect(x + 5 + i, y + 9 + i, 2, 2, '61f3dc')
+        rect(x + 5 + i, y + 15 - i, 2, 2, '61f3dc')
+      }
+      rect(x + 12, y + 15, 7, 2, 'ffffff')
+    }
+  }
+  save('systems')
+}
+courseBadges()
