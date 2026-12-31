@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.npm-cache/
+.env*
+*.local
+*.log
+*.tsbuildinfo
+.cache/
+coverage/
+test-results/
+playwright-report/
+.artifacts/
+private/
+*.oslab.json
+Thumbs.db
+.DS_Store
