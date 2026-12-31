@@ -20,14 +20,22 @@ import {
 import { labs, run, type Step, type Visual, type Params, type LabId, type Lab } from '../engine'
 import { stateNames } from '../engine/process'
 import { moduleFor, modules, topicById } from '../course/topics'
-import { Icon, Heading, useApp } from './app'
+import { Heading, useApp } from './app'
+import { Guide, Preview, type Position } from '../guide/Guide'
+import { lessons } from '../guide/lessons'
+import { shortRule } from '../guide/rules'
+import { Worksheet } from '../guide/Worksheet'
+import { Book } from '../guide/Art'
 import { challenge } from '../course/challenge'
 import { session } from '../course/study'
 export function LabList() {
   const [filter, choose] = useState('all')
   return (
     <>
-      <Heading title="算法实验室" info="修改参数，逐步观察状态变化。切换策略，比较同一份输入下的结果。" />
+      <Heading
+        title="算法实验室"
+        info="从一个生活问题开始，跟着动画猜下一步。想亲手改数据时，切到自由实验。"
+      />
       <div className="chips">
         <button aria-pressed={filter === 'all'} onClick={() => choose('all')}>
           全部实验
@@ -45,21 +53,16 @@ export function LabList() {
             const mod = moduleFor(l.topic)
             return (
               <a key={l.id} className="card lab-card" href={'#/labs/' + l.id}>
-                <div className="between">
-                  <Icon name={mod.id} />
+                <Preview id={l.id} />
+                <div className="lab-intro">
                   <small>
                     {mod.title} · {l.topic}
                   </small>
-                </div>
-                <h3>
-                  {l.name}
-                  <ArrowRight size={18} />
-                </h3>
-                <p>{l.description}</p>
-                <div className="mini-tags">
-                  {(l.fields.find((f) => f.key === 'algo')?.options || Object.keys(l.presets)).map((s) => (
-                    <span key={s}>{s}</span>
-                  ))}
+                  <h3>
+                    {l.name}
+                    <ArrowRight size={18} />
+                  </h3>
+                  <p>{lessons[l.id].question}</p>
                 </div>
               </a>
             )
@@ -123,7 +126,38 @@ function States({ v }: { v: Extract<Visual, { type: 'states' }> }) {
           </text>
         </g>
       ))}
+      <circle
+        className="trace-dot"
+        style={{ transform: 'translate(' + nodes[v.state][0] + 'px,' + (nodes[v.state][1] - 25) + 'px)' }}
+        r={6}
+      />
     </svg>
+  )
+}
+function FrameTray({ v }: { v: Extract<Visual, { type: 'pages' }> }) {
+  const c = v.columns.at(-1)
+  return (
+    <div className="frame-tray" role="group" aria-label="当前内存">
+      {Array.from({ length: v.size }, (_, i) => {
+        const n = c?.frames[i]
+        const lit = c?.index === i
+        return (
+          <div key={i} className={lit ? (c.fault ? 'loaded' : 'reread') : ''}>
+            {typeof n === 'number' ? (
+              <svg key={n} viewBox="-52 -53 104 106" role="img" aria-label={'页 ' + n}>
+                <Book num={n} lit={lit} />
+              </svg>
+            ) : (
+              <span>空位</span>
+            )}
+            <small>
+              框 {i}
+              {lit ? (c.fault ? ' · 调入' : ' · 命中') : ''}
+            </small>
+          </div>
+        )
+      })}
+    </div>
   )
 }
 function Drawing({ v }: { v: Visual }) {
@@ -171,7 +205,7 @@ function Drawing({ v }: { v: Visual }) {
         <div className={'slots ' + (v.slots.length === 24 ? 'blocks' : '')}>
           {v.slots.map((s, i) => (
             <span
-              key={i}
+              key={i + '-' + s}
               className={
                 v.selected?.includes(i)
                   ? 'current'
@@ -191,43 +225,46 @@ function Drawing({ v }: { v: Visual }) {
     )
   if (v.type === 'pages')
     return (
-      <div className="scroller" ref={area}>
-        <table className="page-table">
-          <thead>
-            <tr>
-              <th>页号</th>
-              {v.refs.map((n, i) => (
-                <th key={i} className={i === v.columns.length - 1 ? 'here' : ''}>
-                  {n}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {Array.from({ length: v.size }, (_, j) => (
-              <tr key={j}>
-                <th>框 {j}</th>
-                {v.refs.map((_, i) => {
-                  const c = v.columns[i]
-                  return (
-                    <td className={c?.index === j ? (c.fault ? 'fault' : 'hit') : ''} key={i}>
-                      {c ? (c.frames[j] ?? '—') : ''}
-                    </td>
-                  )
-                })}
+      <>
+        <FrameTray v={v} />
+        <div className="scroller" ref={area}>
+          <table className="page-table">
+            <thead>
+              <tr>
+                <th>页号</th>
+                {v.refs.map((n, i) => (
+                  <th key={i} className={i === v.columns.length - 1 ? 'here' : ''}>
+                    {n}
+                  </th>
+                ))}
               </tr>
-            ))}
-            <tr>
-              <th>结果</th>
-              {v.refs.map((_, i) => (
-                <td className={!v.columns[i] ? '' : v.columns[i].fault ? 'fault' : 'hit'} key={i}>
-                  {v.columns[i] ? (v.columns[i].fault ? '缺' : '中') : ''}
-                </td>
+            </thead>
+            <tbody>
+              {Array.from({ length: v.size }, (_, j) => (
+                <tr key={j}>
+                  <th>框 {j}</th>
+                  {v.refs.map((_, i) => {
+                    const c = v.columns[i]
+                    return (
+                      <td className={c?.index === j ? (c.fault ? 'fault' : 'hit') : ''} key={i}>
+                        {c ? (c.frames[j] ?? '—') : ''}
+                      </td>
+                    )
+                  })}
+                </tr>
               ))}
-            </tr>
-          </tbody>
-        </table>
-      </div>
+              <tr>
+                <th>结果</th>
+                {v.refs.map((_, i) => (
+                  <td className={!v.columns[i] ? '' : v.columns[i].fault ? 'fault' : 'hit'} key={i}>
+                    {v.columns[i] ? (v.columns[i].fault ? '缺' : '中') : ''}
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </>
     )
   if (v.type === 'disk') {
     const pos = (n: number) => 42 + (n / v.limit) * 536
@@ -275,6 +312,13 @@ function Drawing({ v }: { v: Visual }) {
             </text>
           </g>
         ))}
+        <circle
+          className="trace-dot"
+          r="7"
+          style={{
+            transform: 'translate(' + pos(v.points.at(-1)!) + 'px,' + y(v.points.length - 1) + 'px)',
+          }}
+        />
       </svg>
     )
   }
@@ -349,6 +393,8 @@ export function Player({ id, query }: { id: LabId; query: string }) {
   const lab = labs[id],
     first = Object.values(lab.presets)[0]
   const preset = new URLSearchParams(query)
+  const [intro, showIntro] = useState(!query)
+  const [guideKey, remember] = useState<Position>()
   const { start } = useApp()
   const fromMistakes = preset.get('_from') === 'mistakes'
   const resume = Number(preset.get('_step'))
@@ -371,13 +417,13 @@ export function Player({ id, query }: { id: LabId; query: string }) {
   const rows = useMemo(() => (data && comparison ? compare(lab, p) : []), [p, lab, data, comparison])
   const i = Math.min(index, n)
   useEffect(() => {
-    if (!playing || i >= n) {
+    if (!playing || intro || i >= n) {
       play(false)
       return
     }
     const timer = setTimeout(() => jump(i + 1), 1900 / speed)
     return () => clearTimeout(timer)
-  }, [playing, i, n, speed])
+  }, [playing, i, n, speed, intro])
   function move(index: number) {
     jump(Math.min(n, Math.max(0, index)))
     play(false)
@@ -394,6 +440,7 @@ export function Player({ id, query }: { id: LabId; query: string }) {
     toggle(false)
   }
   useEffect(() => {
+    if (intro) return
     const onKey = (e: KeyboardEvent) => {
       if (
         document.querySelector('dialog[open]') ||
@@ -406,10 +453,39 @@ export function Player({ id, query }: { id: LabId; query: string }) {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
+  if (intro)
+    return (
+      <Guide
+        id={id}
+        resume={guideKey}
+        open={(params, step, position) => {
+          remember(position)
+          if (params) {
+            set(params)
+            jump(step || 0)
+            toggle(false)
+          }
+          play(false)
+          showIntro(false)
+          window.scrollTo(0, 0)
+        }}
+      />
+    )
   return (
     <>
       <Heading title={lab.name} back="labs" backText="算法实验室" info={lab.description}>
         <div className="actions">
+          <button
+            className="btn"
+            onClick={() => {
+              play(false)
+              showIntro(true)
+              window.scrollTo(0, 0)
+            }}
+          >
+            <Play size={16} />
+            动画入门
+          </button>
           {query && (
             <a className="btn primary" href={fromMistakes ? '#/mistakes' : '#/session'}>
               <ArrowLeft size={16} />
@@ -460,30 +536,45 @@ export function Player({ id, query }: { id: LabId; query: string }) {
           {lab.fields
             .filter((f) => f.key !== 'q' || p.algo === 'RR')
             .map((f) => (
-              <label key={f.key}>
-                {f.label}
-                {f.options ? (
-                  <select value={p[f.key]} onChange={(e) => change({ ...p, [f.key]: e.target.value })}>
-                    {f.options.map((o) => (
-                      <option key={o}>{o}</option>
-                    ))}
-                  </select>
-                ) : ['jobs', 'alloc', 'max', 'events', 'refs', 'table', 'occupied'].includes(f.key) ? (
-                  <textarea
-                    rows={['max', 'jobs', 'alloc'].includes(f.key) ? 3 : 2}
-                    maxLength={600}
-                    value={p[f.key]}
-                    onChange={(e) => change({ ...p, [f.key]: e.target.value })}
-                  />
-                ) : (
-                  <input
-                    maxLength={600}
-                    value={p[f.key]}
-                    onChange={(e) => change({ ...p, [f.key]: e.target.value })}
-                  />
+              <div className="lab-field" key={f.key}>
+                <label htmlFor={'param-' + f.key}>
+                  {f.label}
+                  {f.options ? (
+                    <select
+                      id={'param-' + f.key}
+                      aria-label={f.label}
+                      aria-describedby={f.key === 'algo' ? 'strategy-rule' : undefined}
+                      value={p[f.key]}
+                      onChange={(e) => change({ ...p, [f.key]: e.target.value })}
+                    >
+                      {f.options.map((o) => (
+                        <option key={o}>{o}</option>
+                      ))}
+                    </select>
+                  ) : ['jobs', 'alloc', 'max', 'events', 'refs', 'table', 'occupied'].includes(f.key) ? (
+                    <textarea
+                      id={'param-' + f.key}
+                      rows={['max', 'jobs', 'alloc'].includes(f.key) ? 3 : 2}
+                      maxLength={600}
+                      value={p[f.key]}
+                      onChange={(e) => change({ ...p, [f.key]: e.target.value })}
+                    />
+                  ) : (
+                    <input
+                      id={'param-' + f.key}
+                      maxLength={600}
+                      value={p[f.key]}
+                      onChange={(e) => change({ ...p, [f.key]: e.target.value })}
+                    />
+                  )}
+                  {f.hint && <small>{f.hint}</small>}
+                </label>
+                {f.key === 'algo' && (
+                  <small id="strategy-rule" className="plain-rule" aria-live="polite">
+                    {shortRule(id, p.algo)}
+                  </small>
                 )}
-                {f.hint && <small>{f.hint}</small>}
-              </label>
+              </div>
             ))}
           <div className="rules">
             <b>推演约定</b>
@@ -564,6 +655,13 @@ export function Player({ id, query }: { id: LabId; query: string }) {
                   </select>
                 </div>
                 <Frame step={data.steps[i]} />
+                <Worksheet
+                  id={id}
+                  params={p}
+                  at={i}
+                  step={data.steps[i]}
+                  before={data.steps[Math.max(0, i - 1)]}
+                />
                 {i === n && (
                   <div className="summary">
                     <b>推演结果</b>
@@ -585,7 +683,10 @@ export function Player({ id, query }: { id: LabId; query: string }) {
               {rows.map((r) => (
                 <div className="compare-row" key={r.algo}>
                   <b>{r.algo}</b>
-                  <p>{r.summary}</p>
+                  <div>
+                    <p>{r.summary}</p>
+                    <small>{shortRule(id, r.algo)}</small>
+                  </div>
                 </div>
               ))}
             </section>

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 test('手算挑战在答题页和错题本都能回到同一步', async ({ page }) => {
   await page.goto('/#/labs/page')
+  await page.getByRole('button', { name: '自由实验' }).click()
   await page.getByLabel('页框数').fill('2')
   await page.locator('textarea').fill('1 2 1 3 5 1')
   await page.getByText('用当前参数出题').click()

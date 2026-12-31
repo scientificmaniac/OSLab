@@ -133,7 +133,7 @@ export const fit: Lab = {
           body: holes.map((h, i) => ['区 ' + (i + 1), original[i], original[i] - h, h]),
           active: [index],
         },
-        visual: { type: 'slots', slots: holes, selected: [index], caption: '各分区剩余空间 / KiB' },
+        visual: { type: 'slots', slots: [...holes], selected: [index], caption: '各分区剩余空间 / KiB' },
       })
     snap('按起始地址排列', '每项代表一个独立的连续空闲区。')
     asks.forEach((a, i) => {

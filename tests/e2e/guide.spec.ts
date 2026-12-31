@@ -1,0 +1,255 @@
+import { test, expect, type Page } from '@playwright/test'
+import { labIds, simulate } from '../../src/engine'
+import { lessons } from '../../src/guide/lessons'
+import { contrasts } from '../../src/guide/contrasts'
+const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
+function watch(page: Page) {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  return errors
+}
+
+for (const id of labIds)
+  test('入门动画 · ' + id + ' · 每一幕、点图和正式结果对应', async ({ page }) => {
+    const errors = watch(page)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/#/labs/' + id)
+    const lesson = lessons[id]
+    await expect(page.locator('main h1')).toHaveText(lesson.question)
+    for (const [variant, ep] of lesson.episodes.entries()) {
+      if (variant) {
+        if (lesson.episodes.length > 3 && variant >= 2)
+          await page.getByLabel('更多规则', { exact: true }).selectOption(String(variant))
+        else await button(page, ep.label).click()
+      }
+      const steps = simulate({ lab: id, params: ep.params }).steps
+      for (const [n, beat] of ep.beats.entries()) {
+        if (n) await button(page, '下一步').click()
+        await expect(page.locator('.tutor-text h2')).toHaveText(beat.title)
+        await expect(page.locator('.caption b')).toHaveText(beat.caption)
+        await expect(page.locator('.animation-board svg[role="img"]')).toHaveAccessibleName(beat.caption)
+        const cropped = await page.locator('.art-stage').evaluate((el) => {
+          const frame = el.getBoundingClientRect()
+          return Array.from(el.querySelectorAll('text,.target'))
+            .filter((t) => {
+              const r = t.getBoundingClientRect()
+              return (
+                r.left < frame.left - 1 ||
+                r.top < frame.top - 1 ||
+                r.right > frame.right + 1 ||
+                r.bottom > frame.bottom + 1
+              )
+            })
+            .map((t) => t.textContent)
+        })
+        expect.soft(cropped, ep.label + ' ' + beat.title).toEqual([])
+        const q = beat.ask
+        if (q) {
+          await expect(page.locator('.predict>p').first()).toHaveText(q.prompt)
+          const options = page.locator('.predictions button')
+          const targets = page.locator('.target')
+          await expect(targets).toHaveCount(q.targets?.length ?? 0)
+          await expect(options).toHaveCount(q.options.length)
+          if (q.targets) {
+            const other = (q.answer + 1) % q.options.length
+            await targets.nth(other).click()
+            await expect(options.nth(other)).toHaveClass('no')
+            await expect(targets.nth(other)).toHaveAttribute('aria-pressed', 'true')
+            await button(page, '点图作答 · ' + q.options[q.answer]).click()
+            await expect(targets.nth(q.answer)).toHaveClass(/right/)
+          } else await options.nth(q.answer).click()
+          await expect(page.locator('.predict-why')).toContainText('猜对了！' + q.why)
+          await expect(options.nth(q.answer)).toHaveClass('yes')
+        }
+      }
+      await expect(page.locator('.coach-note')).toContainText('本轮预测首次答对')
+      await button(page, '看这一步的计算').click()
+      await expect(page.locator('.player .tag')).toHaveText(
+        '第 ' + (steps.length - 1) + ' / ' + (steps.length - 1) + ' 步',
+      )
+      await expect(page.locator('.frame-explain h3')).toHaveText(steps.at(-1)!.title)
+      await expect(page.locator('.summary')).toBeVisible()
+      await button(page, '动画入门').click()
+      await expect(page.locator('.tutor-text h2')).toHaveText(ep.beats.at(-1)!.title)
+      await expect(page.locator('.coach-note')).toContainText('本轮预测首次答对')
+    }
+    expect(errors).toEqual([])
+  })
+test('十组并排对照的画面、退回、复位与关闭后保留原进度', async ({ page }) => {
+  const errors = watch(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const [pos, id] of labIds.entries()) {
+    await page.setViewportSize(pos % 2 ? { width: 390, height: 844 } : { width: 1366, height: 768 })
+    await page.goto('/#/labs/' + id)
+    await button(page, '下一步').click()
+    const start = (await page.locator('.caption').textContent())!
+    await button(page, '并排对照').click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toHaveAccessibleName(contrasts[id].title)
+    expect(await dialog.evaluate((d) => d.scrollWidth === d.clientWidth)).toBe(true)
+    const { pair, beats } = contrasts[id]
+    for (const [n, beat] of beats.entries()) {
+      if (n) await button(page, '同时走一步').click()
+      for (const side of [0, 1] as const) {
+        const frame = lessons[id].episodes[pair[side]].beats[beat[side]]
+        await expect(dialog.locator('.contrast-scenes p').nth(side)).toHaveText(frame.caption)
+      }
+      await expect(dialog.locator('.contrast-why p')).toHaveText(beat[2])
+    }
+    await button(page, '再看一次').click()
+    await expect(button(page, '退回一步')).toBeDisabled()
+    await page.keyboard.press('ArrowRight')
+    await expect(dialog.locator('.contrast-why p')).toHaveText(beats[1][2])
+    await button(page, '退回一步').click()
+    await expect(dialog.locator('.contrast-why p')).toHaveText(beats[0][2])
+    await button(page, '关闭对照').click()
+    await expect(dialog).not.toBeVisible()
+    await expect(page.locator('.caption')).toHaveText(start)
+  }
+  expect(errors).toEqual([])
+})
+test('考卷手算提示跟着分镜、实验参数和前后步改变，含页号 0', async ({ page }) => {
+  await page.goto('/#/labs/page')
+  await page.locator('.worksheet summary').click()
+  await expect(page.locator('.worksheet p')).toContainText('先画 2 行')
+  await page.locator('.scrub button').nth(4).click()
+  await expect(page.locator('.worksheet p')).toContainText('缺页 2 + 1 = 3 次')
+  await expect(page.locator('.working span').last()).toHaveText('框 1 · 页 3')
+  await button(page, '看这一步的计算').click()
+  await page.getByLabel('页框数').fill('1')
+  await page.locator('textarea').fill('0 7 8 9')
+  await page.locator('.worksheet summary').click()
+  await button(page, '下一步').click()
+  await button(page, '下一步').click()
+  await expect(page.locator('.frame-tray .loaded svg')).toHaveAccessibleName('页 7')
+  await expect(page.locator('.working span').first()).toHaveText('框 0 · 页 0')
+  await expect(page.locator('.working span').last()).toHaveText('框 0 · 页 7')
+  await expect(page.locator('.worksheet p')).toContainText('累计置换 1 次')
+  await button(page, '上一步').click()
+  await expect(page.locator('.frame-tray .loaded svg')).toHaveAccessibleName('页 0')
+  await expect(page.locator('.worksheet p')).toContainText('累计置换 0 次')
+})
+test('真实 SVG 位移、变速、自动播放、答题暂停、回到原参数和快捷键', async ({ page }) => {
+  const errors = watch(page)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/#/labs/page')
+  const book = page.locator('.travel').filter({ hasText: '1' }).first()
+  const position = () => book.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).e)
+  expect(await position()).toBe(72)
+  await button(page, '自动播放').click()
+  await expect(button(page, '暂停')).toBeVisible()
+  await expect(page.locator('.caption b')).toHaveText('缺页 1 次 · 换走 0 本')
+  await expect.poll(position, { intervals: [20, 30, 40, 50], timeout: 1600 }).toBeGreaterThan(73)
+  expect(await position()).toBeLessThan(427)
+  await expect.poll(position).toBe(427)
+  await button(page, '暂停').click()
+  await page.getByLabel('动画速度').selectOption('2')
+  await button(page, '自动播放').click()
+  await expect(page.locator('.caption span')).toHaveText('3 / 6')
+  await page.locator('.predictions button').last().click()
+  await expect(page.locator('.predict-why')).toContainText('已暂停播放')
+  await expect(button(page, '自动播放')).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await button(page, '点图作答 · 1 号书').click()
+  await expect(page.locator('.predict-why')).toContainText('再看一眼图')
+  await button(page, '看这一步的计算').click()
+  await expect(page.locator('.player .tag')).toContainText('第 3 / 5 步')
+  await expect(page.locator('textarea')).toHaveValue('1 2 1 3 1')
+  await expect(page.locator('.frame-explain h3')).toContainText('命中')
+  await button(page, '动画入门').click()
+  await expect(page.locator('.target.wrong')).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.locator('.caption span')).toHaveText('3 / 6')
+  await button(page, '从头开始').click()
+  await expect(page.locator('.caption span')).toHaveText('1 / 6')
+  expect(errors).toEqual([])
+})
+test('放大、横屏、切换策略、从头手算和在同题上出题', async ({ page }) => {
+  const errors = watch(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#/labs/page')
+  await button(page, '放大动画').click()
+  await expect(page.locator('.cinema')).toBeVisible()
+  await page.setViewportSize({ width: 844, height: 390 })
+  await button(page, '换掉最先放进来的').click()
+  await button(page, '点图作答 · 去书架取书').click()
+  await expect(page.locator('.target.right')).toBeVisible()
+  const next = button(page, '下一步')
+  await expect(next).toBeInViewport({ ratio: 0.95 })
+  await next.click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.cinema')).not.toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('.caption span')).toHaveText('2 / 6')
+  await button(page, '第 6 幕 · 又得去拿一次 1 号书').click()
+  await button(page, '自己试试').click()
+  await expect(page.locator('.player .tag')).toContainText('第 0 / 5 步')
+  await expect(page.getByLabel('置换算法')).toHaveValue('FIFO')
+  await expect(page.getByLabel('页框数')).toHaveValue('2')
+  await button(page, '用当前参数出题').click()
+  await expect(page.locator('.stem')).toContainText('1 2 1 3 1')
+  expect(errors).toEqual([])
+})
+test('面包柜先拿钥匙再取货、CLOCK 两次清零、银行家先借后还', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.clock.install({ time: new Date(2026, 0, 1, 8) })
+  await page.goto('/#/labs/buffer')
+  await page.clock.pauseAt(new Date(2026, 0, 1, 8, 1))
+  const scene = page.locator('.art-stage')
+  await page.locator('.scrub button').nth(4).click()
+  await expect(scene).toContainText('钥匙 · 可用')
+  await button(page, '下一步').click()
+  await expect(scene).toContainText('顾客拿到钥匙')
+  await expect(scene).toContainText('钥匙 · 顾客持有')
+  await page.clock.fastForward(750)
+  await expect(scene).toContainText('顾客取走面包')
+  await expect(scene).toContainText('柜台里有 0 个面包')
+  await page.clock.fastForward(730)
+  await expect(scene).toContainText('顾客归还钥匙')
+  await expect(scene).toContainText('钥匙 · 可用')
+  await page.clock.fastForward(730)
+  await expect(scene).toContainText('缓冲区 · 共 2 格')
+  await page.goto('/#/labs/page')
+  await page.getByLabel('更多规则').selectOption('3')
+  await page.locator('.scrub button').nth(3).click()
+  await button(page, '下一步').click()
+  await expect(scene).toContainText('检查框 0')
+  await expect(scene).toContainText('框 0 · 位 1→0')
+  await page.clock.fastForward(930)
+  await expect(scene).toContainText('检查框 1')
+  await expect(scene).toContainText('框 1 · 位 1→0')
+  await page.clock.fastForward(920)
+  await expect(scene).toContainText('换走 1 本')
+  await expect(scene).toContainText('框 1 · 位 0')
+  await page.goto('/#/labs/banker')
+  await button(page, '先借给橙组').click()
+  await page.locator('.scrub button').nth(2).click()
+  await expect(scene).toContainText('柜台剩 3 个')
+  await button(page, '下一步').click()
+  await expect(scene).toContainText('蓝组再借两个')
+  await expect(scene).toContainText('柜台剩 1 个')
+  await page.clock.fastForward(1500)
+  await expect(scene).toContainText('柜台剩 4 个')
+})
+test('动画阅读时间充足，连续播放会自动停在最后一幕', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('/#/labs/process')
+  await page.getByLabel('动画速度').selectOption('2')
+  await button(page, '自动播放').click()
+  await expect(page.locator('.caption span')).toHaveText('2 / 9')
+  await page.clock.fastForward(1500)
+  await expect(page.locator('.caption span')).toHaveText('2 / 9')
+  for (let i = 3; i <= 9; i++) {
+    await page.clock.fastForward(9000)
+    await expect(page.locator('.caption span')).toHaveText(i + ' / 9')
+  }
+  await expect(button(page, '重新播放')).toBeVisible()
+  await button(page, '重新播放').click()
+  await expect(page.locator('.caption span')).toHaveText('1 / 9')
+  await button(page, '暂停').click()
+  await page.clock.fastForward(60000)
+  await expect(page.locator('.caption span')).toHaveText('1 / 9')
+})

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { labIds, labs } from '../../src/engine'
+import { lessons } from '../../src/guide/lessons'
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
 const starts: Record<string, string> = {
   process: '共获得 CPU 3 次，阻塞 1 次',
@@ -21,6 +22,8 @@ test('十类实验从第 0 步前进、回退、跳到结果，检查数值和�
   for (const id of labIds) {
     const lab = labs[id]
     await page.locator('.lab-grid').getByText(lab.name, { exact: true }).click()
+    await expect(page.locator('.theatre svg[role=img]')).toBeVisible()
+    await button(page, '自由实验').click()
     await expect(button(page, '上一步')).toBeDisabled()
     const start = await page.locator('.frame-explain').innerText()
     await button(page, '下一步').click()
@@ -39,6 +42,7 @@ test('十类实验从第 0 步前进、回退、跳到结果，检查数值和�
 })
 test('自定义输入、动画播放暂停、时间片错误可恢复、独立例题验算', async ({ page }) => {
   await page.goto('/#/labs/cpu')
+  await button(page, '自由实验').click()
   await page.getByLabel('时间片').fill('0')
   await expect(page.getByRole('alert')).toBeVisible()
   await page.getByLabel('调度算法').selectOption('FCFS')
@@ -55,6 +59,7 @@ test('自定义输入、动画播放暂停、时间片错误可恢复、独立�
   await button(page, '暂停').click()
   await expect(button(page, '播放')).toBeVisible()
   await page.goto('/#/labs/page')
+  await button(page, '自由实验').click()
   await button(page, 'Belady 异常').click()
   await button(page, '跳到结果').click()
   await expect(page.locator('.summary')).toContainText('缺页 9 次')
@@ -62,6 +67,7 @@ test('自定义输入、动画播放暂停、时间片错误可恢复、独立�
   await button(page, '跳到结果').click()
   await expect(page.locator('.summary')).toContainText('缺页 10 次')
   await page.goto('/#/labs/banker')
+  await button(page, '自由实验').click()
   await button(page, '拒绝试分配').click()
   await button(page, '跳到结果').click()
   await expect(page.locator('.summary')).toContainText('撤销试分配')
@@ -75,6 +81,7 @@ for (const width of [320, 390, 768, 1024, 1440])
     for (const path of [
       '',
       'learn/6.2',
+      'recall',
       'practice',
       'mistakes',
       'bank',
@@ -85,6 +92,12 @@ for (const width of [320, 390, 768, 1024, 1440])
       await page.locator('main').waitFor()
       await expect.poll(() => page.evaluate(() => location.hash)).toBe('#/' + path)
       if (path.startsWith('labs/')) {
+        const id = path.slice(5) as (typeof labIds)[number]
+        await expect(page.locator('h1')).toHaveText(lessons[id].question)
+        expect
+          .soft(await page.evaluate(() => document.documentElement.scrollWidth), '动画 ' + path)
+          .toBe(width)
+        await button(page, '自由实验').click()
         await expect(page.locator('h1')).toHaveText(labs[path.slice(5) as (typeof labIds)[number]].name)
         await button(page, '跳到结果').click()
         await expect(page.locator('.summary')).toBeVisible()

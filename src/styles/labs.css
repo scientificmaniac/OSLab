@@ -318,6 +318,78 @@ tr:last-child td {
   border-color: var(--green);
   color: var(--green);
 }
+.trace-dot {
+  fill: #ff932e;
+  stroke: var(--paper);
+  stroke-width: 2px;
+  transition: transform 0.52s ease-in-out;
+}
+.frame-tray {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(65px, 1fr));
+  gap: 7px;
+  margin-bottom: 15px;
+}
+.frame-tray > div {
+  display: grid;
+  place-items: center;
+  gap: 3px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 5px 1px;
+  color: var(--body);
+}
+.frame-tray > div.loaded {
+  background: var(--cream);
+  border-color: var(--gold);
+}
+.frame-tray > div.reread {
+  background: var(--mint);
+  border-color: var(--green);
+}
+.frame-tray svg,
+.frame-tray span {
+  width: 51px;
+  height: 51px;
+}
+.frame-tray span {
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.frame-tray small {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.frame-tray svg,
+.slots span,
+.flow b {
+  animation: trace-arrive 0.38s ease-out;
+}
+.bars .bar:last-of-type {
+  transform-origin: left;
+  animation: trace-run 0.48s ease-out;
+}
+.frame-tray .glint {
+  animation-iteration-count: 2;
+}
+@keyframes trace-arrive {
+  from {
+    opacity: 0.3;
+    transform: translateY(-10px);
+  }
+  70% {
+    transform: translateY(2px);
+  }
+}
+@keyframes trace-run {
+  from {
+    transform: scaleX(0.08);
+    opacity: 0.35;
+  }
+}
 .page-table {
   border-collapse: separate;
   border-spacing: 3px;
