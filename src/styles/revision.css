@@ -1,0 +1,126 @@
+.revision-link,
+.revision-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.revision-link {
+  margin-top: 18px;
+  padding: 15px 22px;
+  font-size: 17px;
+}
+.revision-link > svg,
+.revision-row > svg {
+  margin-left: auto;
+  color: var(--brand);
+}
+.revision-link small {
+  margin-left: 22px;
+  font-weight: 450;
+}
+.revision-symbol {
+  display: grid;
+  place-items: center;
+  background: var(--tint);
+  color: var(--brand2);
+  border-radius: 12px;
+  width: 42px;
+  height: 42px;
+}
+.revision-layout {
+  display: grid;
+  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+.revision-row {
+  min-height: 52px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+.revision-row:first-child {
+  padding-top: 0;
+}
+.revision-row:last-child {
+  border-bottom: 0;
+}
+.revision-row:hover {
+  color: var(--brand2);
+}
+.revision-row small,
+.track-picker small {
+  display: block;
+  margin-top: 3px;
+}
+.readiness {
+  flex: none;
+  min-width: 6em;
+  text-align: center;
+  color: var(--body);
+  background: var(--soft);
+  padding: 4px 6px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+.readiness.r0 {
+  background: var(--pink);
+  color: var(--red);
+}
+.readiness.r1 {
+  background: var(--cream);
+  color: var(--gold);
+}
+.readiness.r3 {
+  background: var(--tint);
+  color: var(--brand2);
+}
+.readiness.r4 {
+  background: var(--mint);
+  color: var(--green);
+}
+.track-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.track-picker button {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.track-picker button:hover {
+  border-color: var(--brand);
+  background: var(--tint);
+}
+@media (max-width: 880px) {
+  .revision-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .revision-link {
+    margin-top: 12px;
+    padding: 12px 14px;
+    gap: 10px;
+    font-size: 16px;
+  }
+  .revision-link small {
+    display: block;
+    margin: 0;
+  }
+  .revision-row {
+    gap: 8px;
+  }
+  .readiness {
+    font-size: 12px;
+  }
+  .track-picker button {
+    padding: 10px;
+  }
+  .track-picker small {
+    font-size: 12px;
+  }
+  .revision-layout .btn {
+    min-height: 46px;
+  }
+}

@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import { labs, run, type Step, type Visual, type Params, type LabId, type Lab } from '../engine'
 import { stateNames } from '../engine/process'
-import { moduleFor, modules, topicById } from '../course/topics'
+import { moduleFor, coreModules, topicById } from '../course/topics'
 import { Heading, useApp } from './app'
 import { Guide, Preview, type Position } from '../guide/Guide'
 import { lessons } from '../guide/lessons'
@@ -35,7 +35,7 @@ export function LabList() {
         <button aria-pressed={filter === 'all'} onClick={() => choose('all')}>
           全部实验
         </button>
-        {modules.map((m) => (
+        {coreModules.map((m) => (
           <button key={m.id} aria-pressed={filter === m.id} onClick={() => choose(m.id)}>
             {m.title}
           </button>

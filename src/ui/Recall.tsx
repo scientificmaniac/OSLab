@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Eye, EyeOff, Printer, ChevronRight } from 'lucide-react'
-import { modules, moduleFor } from '../course/topics'
+import { coreModules, moduleFor } from '../course/topics'
 import { Heading, Icon } from './app'
 
 const cards = [
@@ -108,7 +108,7 @@ export default function Recall() {
         </div>
       </Heading>
       <div className="recall-grid">
-        {modules.map((m) => (
+        {coreModules.map((m) => (
           <section key={m.id} className="card pad">
             <h2>
               <Icon name={m.id} size={34} />

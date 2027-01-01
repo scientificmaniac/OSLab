@@ -21,10 +21,13 @@ npm run dev
 
 ## 功能
 
-- **学知识**。33 个知识点配有例子、易错提醒和 66 道原创随堂题。「考前速查」可遮住答案自测或打印。
+- **学知识**。55 个知识点配有例子、易错提醒和 110 道原创随堂题。「考前速查」可遮住答案自测或打印。
+- **期末复习**。首页可按小节掌握情况生成一轮复习，或按八组专题针对性练习。
+- **练大题**。8 道分步计算、6 道主观题可独立作答。A、B 两套原创模拟卷各 60 分钟、100 分，支持自动收卷、逐项自评和失分重练。
 - **做实验**。10 个实验提供动画入门和自定义参数。处理机调度、页面置换、磁盘调度、动态分区、文件分配和有界信箱支持用同一组数据同步对照。
 - **练手算**。当前实验步骤可展开计算过程，也可用当前参数出题，答完跳回原步骤核对。
 - **做测验与复习**。可按章节组卷、限时考试、重练错题，也可导入自己的 JSON 题库。学习进度和题库保存在当前浏览器。
+- **换设备**。在「学习设置」导出明文 JSON 备份。在另一浏览器预览、确认后整体恢复，包括未完成的作答和计时。
 
 ![自由实验中的双算法对照](docs/screenshots/live-compare.png)
 
@@ -41,7 +44,7 @@ GitHub Pages 通过 GitHub Actions 构建 `main` 分支并发布 `dist/`。自�
 | [学习指南](docs/usage.md) | 入门动画、30 分钟复习流程、各章实验和本地数据 |
 | [算法实验室](docs/labs.md) | 自定义参数、十类实验和双屏同步规则 |
 | [题库格式](docs/bank.md) | 导入流程、字段约束和示例 |
-| [教材映射与设计调研](docs/research.md) | 第 2～8 章的范围及教学设计来源 |
+| [教材映射与设计调研](docs/research.md) | 第 0～10 章的范围及教学设计来源 |
 | [验证记录](docs/verification.md) | 算法算例、浏览器回归与测试范围 |
 
 课程范围参考郁红英等编著的《计算机操作系统（第4版·微课视频版）》。内置讲解、题目、模拟参数和图形均为自编。 [出版社课程目录](https://www.tup.tsinghua.edu.cn/bookscenter/bookcatalog?id=08804101)
@@ -66,6 +69,6 @@ npm run build
 npm run test:e2e
 ```
 
-`npm run check` 顺序执行以上三项。浏览器测试默认使用本机安装的 Google Chrome，并在 127.0.0.1 的 4173 端口启动临时预览。若用 Playwright 自带的 Chromium，先运行 `npx playwright install chromium` 并设置环境变量 `OSLAB_BROWSER=chromium`。测试前关闭占用同端口的手动预览。完整验证范围和限制见[测试记录](docs/verification.md)。
+`npm run check` 顺序执行以上三项。浏览器测试默认使用本机安装的 Google Chrome，并在 127.0.0.1 的 4173 端口启动临时预览。若用 Playwright 自带的 Chromium，先运行 `npx playwright install chromium` 并设置环境变量 `OSLAB_BROWSER=chromium`。测试前关闭占用同端口的手动预览。也可用环境变量 `OSLAB_EXECUTABLE_PATH` 指定现有 Chromium 的绝对路径。完整验证范围和限制见[测试记录](docs/verification.md)。
 
 `npm run art` 重绘项目内像素素材，`npm run schema` 更新机器可读规范，`npm run screenshots` 从生产构建生成截图。构建时将运行依赖的许可文本写入 `dist/third-party-notices.txt` 并嵌入单文件。源码中的依赖版本由锁文件固定。

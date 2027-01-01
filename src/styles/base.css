@@ -456,7 +456,7 @@ label {
   font-size: 14px;
   font-weight: 600;
 }
-input:not([type='range'], [type='file']),
+input:not([type='range'], [type='file'], [type='checkbox']),
 select,
 textarea {
   background: var(--paper);
@@ -517,6 +517,9 @@ label > small {
 }
 .skip {
   top: -100px;
+}
+.skip:not(:focus) {
+  clip-path: inset(50%);
 }
 .skip:focus {
   top: 12px;
@@ -653,5 +656,28 @@ label > small {
   *::after {
     transition: none !important;
     animation: none !important;
+  }
+}
+.backup-panel,
+.backup-preview {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  gap: 12px;
+}
+.backup-panel .btn {
+  flex: 1;
+  padding: 10px 12px;
+  min-height: 44px;
+}
+.backup-panel .actions {
+  gap: 8px;
+}
+.backup-preview p {
+  font-size: 14px;
+}
+@media (max-width: 400px) {
+  .backup-panel .actions {
+    flex-direction: column;
+    align-items: stretch;
   }
 }

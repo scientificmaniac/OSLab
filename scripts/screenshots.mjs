@@ -6,7 +6,10 @@ mkdirSync(root, { recursive: true })
 const server = await preview({ preview: { host: '127.0.0.1', port: 4283, strictPort: true } })
 let browser
 try {
-  browser = await chromium.launch({ channel: process.env.OSLAB_BROWSER || 'chrome' })
+  browser = await chromium.launch({
+    channel: process.env.OSLAB_EXECUTABLE_PATH ? undefined : process.env.OSLAB_BROWSER || 'chrome',
+    executablePath: process.env.OSLAB_EXECUTABLE_PATH,
+  })
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
   const shot = async (name) => {
     await page.evaluate(() => document.fonts.ready)
@@ -19,6 +22,11 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   await shot('phone')
   await page.setViewportSize({ width: 1440, height: 900 })
+  await page.getByRole('link', { name: /期末复习/ }).click()
+  await page.getByRole('link', { name: '大题与模拟卷' }).click()
+  await page.locator('.case-entry').last().waitFor()
+  await shot('finals')
+  await page.locator('header').getByText('学习首页').click()
   await page.locator('.favorites').getByText('页面置换').click()
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: '下一步', exact: true }).click()
   await page.getByRole('button', { name: '点图作答 · 1 号书' }).click()

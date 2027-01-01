@@ -1,6 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { pathToFileURL } from 'node:url'
-import { resolve } from 'node:path'
+import { standalone } from '../standalone'
 import { labs, type LabId } from '../../src/engine'
 import { policies } from '../../src/live/playback'
 
@@ -278,13 +277,9 @@ test('真实 Chrome 的两本书从书架同步移到书桌，编辑立即暂停
   await expect(film(page).locator('.live-lane')).toHaveCount(2)
 })
 
-test('单文件断网打开，切换全部可对比的策略与明细，快捷选择和重置参数', async ({ page, context }) => {
-  await context.setOffline(true)
-  const offline = pathToFileURL(resolve('dist/OSLab.html')).href + '#/labs/'
-  const requests: string[] = []
-  page.on('request', (r) => {
-    if (/^https?:/.test(r.url())) requests.push(r.url())
-  })
+test('单文件断网打开，切换全部可对比的策略与明细，快捷选择和重置参数', async ({ page }) => {
+  const { url, requests } = await standalone(page)
+  const offline = url + '#/labs/'
   for (const id of ['cpu', 'disk', 'fit', 'file', 'mail', 'page'] as const) {
     await page.goto(offline + id)
     await click(page, '自由实验')

@@ -6,7 +6,7 @@ import { original } from '../course/original'
 import { moduleFor, modules, topicsOf } from '../course/topics'
 import { asset, Dialog, Heading, Icon, useApp } from './app'
 export default function Bank() {
-  const { p, set, notify } = useApp()
+  const { p, set, notify, settings } = useApp()
   const [error, warn] = useState(''),
     [pending, preview] = useState<Pack>(),
     [del, remove] = useState<Pack>()
@@ -37,7 +37,12 @@ export default function Bank() {
   }
   return (
     <>
-      <Heading title="题库管理" info="内置题目均为原创。导入文件只在本机浏览器解析，不上传到服务器。" />
+      <Heading title="题库管理" info="内置题目均为原创。导入文件只在本机浏览器解析，不上传到服务器。">
+        <button className="btn" onClick={settings}>
+          <HardDrive />
+          学习备份与恢复
+        </button>
+      </Heading>
       <div className="quiz-layout">
         <div className="stack">
           <section className="card pad">

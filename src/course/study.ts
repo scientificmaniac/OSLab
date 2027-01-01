@@ -2,7 +2,16 @@ import { labIds, labs } from '../engine'
 import { generated, pick, random } from './generate'
 import { type Pack, imported } from './import'
 import { original } from './original'
-import { grade, type Answer, type Level, type Question } from './questions'
+import {
+  earned,
+  essayOf,
+  grade,
+  possible,
+  valid,
+  type Answer,
+  type Level,
+  type Question,
+} from './questions'
 import { moduleFor, type ModuleId } from './topics'
 
 export type Count = { total: number; correct: number }
@@ -25,6 +34,7 @@ export type Session = {
   index: number
   started: number
   deadline?: number
+  submitted?: number
   ended?: number
 }
 export type Profile = {
@@ -38,7 +48,7 @@ export type Profile = {
   wrong: Record<string, Mistake>
   packs: Pack[]
   current?: Session
-  recent: { name: string; end: number; score: number; total: number }[]
+  recent: { name: string; end: number; score: number; total: number; percent?: number }[]
 }
 export function initial(): Profile {
   return {
@@ -193,29 +203,53 @@ export function record(
     seen: q.scenario ? profile.seen : { ...profile.seen, [q.id]: (profile.seen[q.id] || 0) + 1 },
   }
 }
+// 交卷时锁定整卷，先结算客观题与空题，再逐题核对有作答的主观题。
+// marked 同时记录已计入历史的题号，刷新或跨天继续自评不会重复记分。
 export function mark(profile: Profile, now = Date.now()): Profile {
   const s = profile.current
-  if (!s || s.ended || s.mode === 'exam' || s.marked.includes(s.index)) return profile
-  return {
-    ...record(profile, s.list[s.index], s.answers[s.index], new Date(now)),
+  if (!s || s.ended || (s.mode === 'exam' && !s.submitted) || s.marked.includes(s.index)) return profile
+  const q = s.list[s.index],
+    value = s.answers[s.index]
+  if (q.type === 'essay' && (!valid(q, value) || !essayOf(value)?.checks)) return profile
+  const next = {
+    ...record(profile, q, value, new Date(s.submitted ?? now)),
     current: { ...s, marked: [...s.marked, s.index] },
   }
+  return s.submitted ? finish(next, now) : next
 }
 export function score(s: Session) {
   return s.list.filter((q, i) => grade(q, s.answers[i])).length
 }
+export function points(s: Session) {
+  const total = s.list.reduce((n, q) => n + possible(q), 0)
+  const got = s.list.reduce((n, q, i) => n + earned(q, s.answers[i]), 0)
+  return { total, got, percent: Math.round((100 * got) / total) }
+}
 export function finish(profile: Profile, now = Date.now()): Profile {
   const s = profile.current
   if (!s || s.ended) return profile
-  const end = Math.min(now, s.deadline ?? now)
-  const result = s.list.reduce(
-    (p, q, i) => (s.marked.includes(i) ? p : record(p, q, s.answers[i], new Date(end))),
-    profile,
-  )
+  const end = s.submitted ?? Math.min(now, s.deadline ?? now)
+  const marked = [...s.marked]
+  const answers = { ...s.answers }
+  let result = profile
+  let first = -1
+  s.list.forEach((q, i) => {
+    if (marked.includes(i)) return
+    const a = essayOf(answers[i])
+    if (q.type === 'essay' && a?.text.trim()) {
+      if (first < 0) first = i
+      answers[i] = { ...a, checks: a.checks ?? [] }
+    } else {
+      result = record(result, q, answers[i], new Date(end))
+      marked.push(i)
+    }
+  })
+  if (first >= 0) return { ...result, current: { ...s, answers, marked, submitted: end, index: first } }
+  const recent = { end, name: s.name, total: s.list.length, score: score(s), percent: points(s).percent }
   return {
     ...result,
     current: { ...s, ended: end, marked: s.list.map((_, i) => i) },
-    recent: [{ end, name: s.name, total: s.list.length, score: score(s) }, ...profile.recent].slice(0, 20),
+    recent: [recent, ...profile.recent].slice(0, 20),
   }
 }
 export function removePack(p: Profile, id: string): Profile {

@@ -1,0 +1,98 @@
+import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { standalone } from '../standalone'
+import { parseBackup, exportBackup } from '../../src/course/backup'
+import { initial } from '../../src/course/study'
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const upload = (page: Page, data: Buffer) =>
+  page
+    .getByLabel('选择学习备份')
+    .setInputFiles({ name: '试验.oslab.json', mimeType: 'application/json', buffer: data })
+
+test('从静态站导出，到全新断网浏览器预览并恢复题库、草稿、主题与已读进度', async ({ page, browser }) => {
+  await page.goto('/')
+  await button(page, '深色模式').click()
+  await page.getByText('开始学习').click()
+  await button(page, '标记为已学').click()
+  await page.locator('header').getByText('题库管理').click()
+  await page.getByLabel('上传题库').setInputFiles('public/example-bank.json')
+  await button(page, '确认有权使用并导入').click()
+  await page.locator('header').getByText('智能练习').click()
+  await page.getByRole('link', { name: '大题与模拟卷' }).click()
+  await page.getByRole('button', { name: /多级索引与磁盘开销/ }).click()
+  await page.getByLabel('需要多少个数据块').fill('271')
+  await page.getByLabel(/演算过程/).fill('8+256=264')
+  await button(page, '学习设置').click()
+  const event = page.waitForEvent('download')
+  await button(page, '导出学习备份').click()
+  const download = await event
+  expect(download.suggestedFilename()).toMatch(/\.oslab\.json$/)
+  const buffer = readFileSync(await download.path())
+  const backup = parseBackup(buffer.toString('utf8'))
+  expect(backup.profile.packs).toHaveLength(1)
+  expect(backup.profile.completed).toContain('2.1')
+  const mobile = await browser.newPage({ viewport: { width: 320, height: 740 } })
+  try {
+    const { url, requests } = await standalone(mobile)
+    await mobile.goto(url + '#/bank')
+    await button(mobile, '学习备份与恢复').click()
+    await upload(mobile, buffer)
+    const preview = mobile.getByRole('region', { name: '恢复预览' })
+    await expect(preview).toContainText('题库 1 个')
+    await expect(preview).toContainText('多级索引与磁盘开销')
+    expect(await mobile.locator('dialog').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+    await button(mobile, '取消恢复').click()
+    await expect(preview).toHaveCount(0)
+    await expect(mobile.locator('html')).toHaveAttribute('data-theme', 'light')
+    await upload(mobile, buffer)
+    await button(mobile, '确认覆盖并恢复').click()
+    await expect(mobile.getByLabel(/演算过程/)).toHaveValue('8+256=264')
+    await mobile.reload()
+    await expect(mobile.getByLabel('需要多少个数据块')).toHaveValue('271')
+    await expect(mobile.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await mobile.locator('header').getByText('题库管理').click()
+    await expect(mobile.getByRole('button', { name: /移除OSLab/ })).toBeVisible()
+    await mobile.locator('header').getByText('学习首页').click()
+    await expect(mobile.locator('.section-title')).toContainText('已学 1 /')
+    expect(requests).toEqual([])
+  } finally {
+    await mobile.close()
+  }
+})
+test('损坏、错选题库和存储拒写均不覆盖学习进度', async ({ page }) => {
+  await page.goto('/')
+  await button(page, '学习设置').click()
+  await page.getByRole('spinbutton').fill('32')
+  await button(page, '保存设置').click()
+  await button(page, '学习设置').click()
+  await upload(page, Buffer.from('bad'))
+  await expect(page.getByRole('alert')).toContainText('无法解析')
+  await upload(page, readFileSync('public/example-bank.json'))
+  await expect(page.getByRole('alert')).toContainText('题库管理')
+  await expect(button(page, '确认覆盖并恢复')).toHaveCount(0)
+  await upload(page, Buffer.from(exportBackup(initial())))
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('quota', 'QuotaExceededError')
+    }
+  })
+  await button(page, '确认覆盖并恢复').click()
+  await expect(page.getByRole('alert')).toContainText('未覆盖')
+  await button(page, '关闭').click()
+  await expect(page.locator('.ring')).toContainText('/ 32')
+  await page.reload()
+  await expect(page.locator('.ring')).toContainText('/ 32')
+})
+test('旧数据无法读取时仍可主动恢复，再次刷新可保存', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => localStorage.setItem('oslab.profile.v1', '{'))
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText('无法读取')
+  await button(page, '学习设置').click()
+  await upload(page, Buffer.from(exportBackup({ ...initial(), target: 43 })))
+  await button(page, '确认覆盖并恢复').click()
+  await expect(page.locator('.ring')).toContainText('/ 43')
+  await page.reload()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page.locator('.ring')).toContainText('/ 43')
+})

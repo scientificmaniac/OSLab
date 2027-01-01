@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Calculation, Essay } from './Finals'
 import {
   ArrowLeft,
   ArrowRight,
@@ -26,6 +27,10 @@ import {
   label,
   valid,
   grade,
+  earned,
+  essayOf,
+  possible,
+  calculationOf,
   display,
   type Answer,
   type Question,
@@ -39,6 +44,7 @@ import {
   mistakes,
   modes,
   score,
+  points,
   session,
   type Plan,
   type Session,
@@ -103,10 +109,13 @@ export function Practice({ module, pack }: { module?: ModuleId; pack: string | n
               <button
                 className="text-btn"
                 onClick={() =>
-                  update({ ...plan, modules: plan.modules.length === 6 ? [] : modules.map((m) => m.id) })
+                  update({
+                    ...plan,
+                    modules: plan.modules.length === modules.length ? [] : modules.map((m) => m.id),
+                  })
                 }
               >
-                {plan.modules.length === 6 ? '清空选择' : '全选章节'}
+                {plan.modules.length === modules.length ? '清空选择' : '全选章节'}
               </button>
             </div>
             <div className="module-picker">
@@ -213,6 +222,14 @@ export function Practice({ module, pack }: { module?: ModuleId; pack: string | n
           </button>
         </section>
         <aside className="stack">
+          <a className="btn light" href="#/revision">
+            期末复习 · 掌握度与专题突破
+            <ArrowRight />
+          </a>
+          <a className="btn" href="#/finals">
+            大题与模拟卷
+            <ArrowRight />
+          </a>
           <section className="card pad">
             <h2>
               <Target />
@@ -248,9 +265,7 @@ export function Practice({ module, pack }: { module?: ModuleId; pack: string | n
                       })}
                     </small>
                   </span>
-                  <b>
-                    {s.score} / {s.total}
-                  </b>
+                  <b>{s.percent === undefined ? s.score + ' / ' + s.total : s.percent + ' 分'}</b>
                 </div>
               ))
             ) : (
@@ -270,7 +285,8 @@ function QuestionMeta({ q }: { q: Question }) {
       <span>
         {moduleFor(q.topic).title} · {q.topic}
       </span>
-      {q.scenario && <span>算法生成</span>}
+      {q.scenario && q.type !== 'calculation' && <span>算法生成</span>}
+      {possible(q) > 1 && <span>{possible(q)} 分</span>}
       {q.id.startsWith('pack:') && <span>本地导入</span>}
     </div>
   )
@@ -286,6 +302,8 @@ function Responses({
   change?: (a: Answer) => void
   locked: boolean
 }) {
+  if (q.type === 'calculation') return <Calculation q={q} value={value} locked={locked} change={change} />
+  if (q.type === 'essay') return <Essay q={q} value={value} locked={locked} change={change} />
   if (q.type === 'number')
     return (
       <div>
@@ -355,15 +373,24 @@ function Responses({
 }
 function Feedback({ q, value, review = false }: { q: Question; value?: Answer; review?: boolean }) {
   const ok = grade(q, value)
+  const long = q.type === 'essay' || q.type === 'calculation'
   return (
     <div className={'feedback ' + (ok ? 'ok' : 'bad')}>
       <h3>
         {ok ? <CheckCircle2 /> : <CircleX />}
-        {ok ? '回答正确' : valid(q, value) ? '回答错误' : '未作答'}
+        {long
+          ? (q.type === 'essay' ? '自评' : '本题') + '得分 ' + earned(q, value) + ' / ' + possible(q)
+          : ok
+            ? '回答正确'
+            : valid(q, value)
+              ? '回答错误'
+              : '未作答'}
       </h3>
-      <p>
-        你的答案　<b>{display(q, value)}</b>　　 参考答案　<b>{display(q, q.answer)}</b>
-      </p>
+      {!long && (
+        <p>
+          你的答案　<b>{display(q, value)}</b>　　 参考答案　<b>{display(q, q.answer)}</b>
+        </p>
+      )}
       <p>{q.explanation}</p>
       <div className="actions">
         {q.scenario && (
@@ -403,7 +430,14 @@ export function Quiz({ s }: { s: Session }) {
     value = s.answers[index]
   const checked = s.marked.includes(index),
     exam = s.mode === 'exam',
-    done = !!s.ended
+    done = !!s.ended,
+    assessing = !!s.submitted && !s.ended
+  const essay = essayOf(value)
+  const checking = !checked && q.type === 'essay' && !!essay?.checks
+  const weighted = s.list.some((item) => possible(item) > 1)
+  const filled = (item: Question, i: number) =>
+    valid(item, s.answers[i]) || !!calculationOf(s.answers[i])?.values.some((v) => v.trim())
+  const detail = points(s)
   const answered = s.list.filter((q, i) => valid(q, s.answers[i])).length
   const missed = s.list.filter((q, i) => !grade(q, s.answers[i]))
   const commit = () => {
@@ -415,7 +449,10 @@ export function Quiz({ s }: { s: Session }) {
     set((prev) =>
       !prev.current || prev.current.started !== s.started
         ? prev
-        : prev.current.deadline && Date.now() >= prev.current.deadline && !prev.current.ended
+        : prev.current.deadline &&
+            Date.now() >= prev.current.deadline &&
+            !prev.current.ended &&
+            !prev.current.submitted
           ? finish(prev)
           : { ...prev, current: { ...prev.current, ...patch } },
     )
@@ -433,20 +470,43 @@ export function Quiz({ s }: { s: Session }) {
         </a>
         <ChevronRight />
         {s.name}
-        {done ? ' · 已交卷' : ''}
+        {assessing ? ' · 自评中' : done ? ' · 已交卷' : ''}
       </div>
+      {assessing && (
+        <p className="notice">已交卷，作答已锁定。还需自评 {n - s.marked.length} 题，完成后生成报告。</p>
+      )}
       {done && (
         <div className="card report">
           <div className="score">
-            {Math.round((100 * score(s)) / n)}
+            {detail.percent}
             <small> 分</small>
           </div>
           <div>
             <h2>{s.deadline && s.ended === s.deadline ? '时间到，已自动交卷' : '已完成本次答题'}</h2>
             <p>
-              答对 {score(s)} / {n} 题 · 用时 {Math.ceil((s.ended! - s.started) / 1000)} 秒
+              {weighted ? '卷面 ' + detail.got + ' / ' + detail.total + ' 分 · 满分 ' : '答对 '}
+              {score(s)} / {n} 题 · 用时 {Math.ceil((s.ended! - s.started) / 1000)} 秒
               {missed.length ? ' · 错题已收录' : ''}
             </p>
+            {weighted && (
+              <div className="final-breakdown">
+                {(['客观题', '综合计算', '主观题自评'] as const).map((name, k) => {
+                  const group = s.list
+                    .map((item, i) => ({ item, i }))
+                    .filter(
+                      ({ item }) => (item.type === 'essay' ? 2 : item.type === 'calculation' ? 1 : 0) === k,
+                    )
+                  return (
+                    group.length > 0 && (
+                      <span key={name}>
+                        {name} {group.reduce((n, { item, i }) => n + earned(item, s.answers[i]), 0)} /{' '}
+                        {group.reduce((n, { item }) => n + possible(item), 0)}
+                      </span>
+                    )
+                  )
+                })}
+              </div>
+            )}
           </div>
           <div className="actions">
             {missed.length > 0 && (
@@ -464,7 +524,22 @@ export function Quiz({ s }: { s: Session }) {
             <a className="btn" href="#/practice">
               重新组卷
             </a>
+            <a className="btn" href="#/revision">
+              查看掌握度
+            </a>
           </div>
+        </div>
+      )}
+      {!done && !assessing && s.deadline && (
+        <div className="mobile-timer">
+          <Clock end={s.deadline} />
+          <button
+            type="button"
+            className="text-btn"
+            onClick={() => document.getElementById('answer-sheet')?.focus()}
+          >
+            答题卡 · {answered}/{n}
+          </button>
         </div>
       )}
       <div className="quiz-layout in-session">
@@ -485,16 +560,30 @@ export function Quiz({ s }: { s: Session }) {
           />
           {checked && <Feedback q={q} value={value} />}
           <div className="between">
-            <button className="btn" disabled={!index} onClick={() => goto(index - 1)}>
+            <button className="btn" disabled={!index || assessing} onClick={() => goto(index - 1)}>
               上一题
             </button>
-            {!exam && !checked ? (
+            {checking ? (
               <button
                 className="btn primary"
-                disabled={!valid(q, value)}
-                onClick={() => set((prev) => mark(prev))}
+                onClick={() => {
+                  set((prev) => mark(prev))
+                  window.scrollTo(0, 0)
+                }}
               >
-                提交答案
+                确认自评 · {earned(q, value)} 分
+              </button>
+            ) : !exam && !checked ? (
+              <button
+                className="btn primary"
+                disabled={!filled(q, index)}
+                onClick={() =>
+                  q.type === 'essay' && essay
+                    ? edit({ answers: { ...s.answers, [index]: { ...essay, checks: [] } } })
+                    : set((prev) => mark(prev))
+                }
+              >
+                {q.type === 'essay' ? '锁定并自评' : '提交答案'}
                 <Check size={17} />
               </button>
             ) : index < n - 1 ? (
@@ -513,18 +602,23 @@ export function Quiz({ s }: { s: Session }) {
             )}
           </div>
         </section>
-        <aside className="card pad stack answer-sheet">
+        <aside id="answer-sheet" tabIndex={-1} className="card pad stack answer-sheet">
           <div className="between">
             <h2>
               <ListChecks />
               答题卡
             </h2>
-            {!done && s.deadline && <Clock end={s.deadline} />}
+            {!done && !assessing && s.deadline && <Clock end={s.deadline} />}
           </div>
           <div>
-            <Progress value={done ? score(s) : exam ? answered : s.marked.length} total={n} />
+            <Progress value={done ? score(s) : exam && !assessing ? answered : s.marked.length} total={n} />
             <small>
-              {done ? '答对 ' + score(s) : exam ? '已答 ' + answered : '已判 ' + s.marked.length} / {n}
+              {done
+                ? (weighted ? '满分题 ' : '答对 ') + score(s)
+                : exam && !assessing
+                  ? '已答 ' + answered
+                  : '已判 ' + s.marked.length}{' '}
+              / {n}
             </small>
           </div>
           <div className="sheet">
@@ -539,11 +633,16 @@ export function Quiz({ s }: { s: Session }) {
                     result
                       ? grade(item, s.answers[i])
                         ? 'correct'
-                        : 'incorrect'
+                        : earned(item, s.answers[i])
+                          ? 'partial'
+                          : 'incorrect'
                       : valid(item, s.answers[i])
                         ? 'filled'
-                        : ''
+                        : filled(item, i)
+                          ? 'partial'
+                          : ''
                   }
+                  disabled={assessing && result}
                   onClick={() => goto(i)}
                 >
                   {i + 1}
@@ -553,23 +652,29 @@ export function Quiz({ s }: { s: Session }) {
           </div>
           <small>
             {done
-              ? '绿色为正确，红色为答错或未作答。点击题号查看解析。'
-              : exam
-                ? '考试计时不会因离开页面暂停，到时自动交卷。'
-                : '进度自动保存，提交答案后可查看解析。'}
+              ? '绿色为正确，橙色为部分得分，红色为答错或未作答。点击题号查看解析。'
+              : assessing
+                ? '请选择尚未自评的题号。'
+                : exam
+                  ? '考试计时不会因离开页面暂停，到时自动交卷。橙色为未填完整的计算题。'
+                  : '进度自动保存，提交答案后可查看解析。'}
           </small>
-          {!done && (
+          {!done && !assessing && (
             <button className="btn stretch" onClick={() => confirm(true)}>
               交卷
             </button>
           )}
         </aside>
       </div>
-      {ask && !done && (
+      {ask && !done && !assessing && (
         <Dialog title="确认交卷" close={() => confirm(false)}>
           <p>
-            共 {n} 题，已作答 {answered} 题。
-            {n > answered ? '未作答的题目将计为错误并进入错题本。' : '交卷后可逐题回顾解析。'}
+            共 {n} 题，已完整作答 {answered} 题。
+            {weighted
+              ? '计算题按小问给分，空白不得分。提交后锁定答案，有作答的主观题需逐题自评。'
+              : n > answered
+                ? '未作答的题目将计为错误并进入错题本。'
+                : '交卷后可逐题回顾解析。'}
           </p>
           <div className="actions">
             <button className="btn" onClick={() => confirm(false)}>
