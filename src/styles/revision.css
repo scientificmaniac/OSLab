@@ -1,3 +1,54 @@
+.study-schedule .track {
+  margin-top: 10px;
+}
+.schedule-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+.schedule-form label {
+  min-width: 0;
+}
+.schedule-form .btn {
+  min-height: 42px;
+}
+.schedule-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.schedule-item b {
+  flex-shrink: 0;
+  color: var(--brand2);
+}
+.schedule-item p {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.study-schedule summary {
+  color: var(--brand2);
+  cursor: pointer;
+  font-weight: 600;
+}
+.schedule-next {
+  margin-top: 10px;
+  padding: 12px;
+  background: var(--soft);
+  border-radius: 10px;
+  font-size: 14px;
+}
+.schedule-next p {
+  font-size: 14px;
+}
+@media (max-width: 1080px) {
+  .schedule-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .revision-link,
 .revision-row {
   display: flex;

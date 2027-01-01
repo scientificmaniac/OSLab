@@ -11,9 +11,12 @@ export type Question = {
   step?: number
   note?: string
   weight?: number
+  chapterName?: string
+  images?: string[]
 } & (
   | { type: 'single' | 'multiple'; options: string[]; answer: number[] }
   | { type: 'boolean'; answer: boolean }
+  | { type: 'fill'; answer: string[]; blankCount: number }
   | { type: 'number'; answer: number; tolerance?: number; unit?: string }
   | {
       type: 'calculation'
@@ -27,6 +30,7 @@ export const types = {
   single: '单选题',
   multiple: '多选题',
   boolean: '判断题',
+  fill: '填空题',
   number: '计算题',
   calculation: '综合计算',
   essay: '主观题',
@@ -34,20 +38,42 @@ export const types = {
 export const levels = { basic: '基础', advanced: '进阶' }
 export type CalculationAnswer = { values: string[]; work: string }
 export type EssayAnswer = { text: string; checks?: number[] }
-export type Answer = number[] | boolean | string | CalculationAnswer | EssayAnswer
+export type Answer = number[] | boolean | string | CalculationAnswer | EssayAnswer | { blanks: string[] }
+export const blanksOf = (v?: Answer) => (typeof v === 'object' && 'blanks' in v ? v.blanks : undefined)
+const normalize = (s: string) => s.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()
+export const blankCorrect = (expected: string, value?: string) =>
+  value !== undefined && normalize(expected) === normalize(value)
 export const calculationOf = (v?: Answer) =>
   typeof v === 'object' && !Array.isArray(v) && 'work' in v ? v : undefined
 export const essayOf = (v?: Answer) => (typeof v === 'object' && 'text' in v ? v : undefined)
 export const label = (n: number) => String.fromCharCode(65 + n)
-export function display(q: Question, value: Answer | number | undefined) {
+export function display(q: Question, value: Answer | number | string[] | undefined) {
   if (value === undefined || value === '') return '未作答'
   if (typeof value === 'boolean') return value ? '正确' : '错误'
-  if (Array.isArray(value)) return value.length ? value.map(label).sort().join('、') : '未作答'
+  if (q.type === 'fill') {
+    const fields = Array.isArray(value)
+      ? value
+      : typeof value === 'object' && 'blanks' in value
+        ? value.blanks
+        : []
+    return fields.map((s, i) => `（${i + 1}）${s || '未填'}`).join('　')
+  }
+  if (Array.isArray(value))
+    return value.length
+      ? value
+          .map((n) => label(Number(n)))
+          .sort()
+          .join('、')
+      : '未作答'
   return String(value) + (q.type === 'number' && q.unit ? ' ' + q.unit : '')
 }
 const numeric = (v: unknown): v is string =>
   typeof v === 'string' && /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(v.trim()) && Number.isFinite(Number(v))
 export function valid(q: Question, v?: Answer) {
+  if (q.type === 'fill') {
+    const fields = blanksOf(v)
+    return !!fields && fields.length === q.blankCount && fields.every((s) => !!s.trim())
+  }
   if (q.type === 'calculation') {
     const a = calculationOf(v)
     return !!a && a.values.length === q.parts.length && a.values.every(numeric)
@@ -75,6 +101,8 @@ export function earned(q: Question, v?: Answer): number {
     return 5 * q.answer.filter((n, i) => partCorrect(n, fields?.[i])).length
   }
   if (!valid(q, v)) return 0
+  if (q.type === 'fill')
+    return q.answer.every((s, i) => blankCorrect(s, blanksOf(v)?.[i])) ? possible(q) : 0
   if (q.type === 'essay') {
     const checks = essayOf(v)?.checks
     return 2 * q.rubric.filter((_, i) => checks?.includes(i)).length

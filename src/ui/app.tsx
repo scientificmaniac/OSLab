@@ -24,6 +24,7 @@ export function labLink(s: Scenario, step?: number, review = false) {
 declare global {
   interface Window {
     oslabFiles?: Record<string, string>
+    oslabTextbook?: string
   }
 }
 export function asset(path: string) {

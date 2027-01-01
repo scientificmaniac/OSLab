@@ -99,6 +99,22 @@
   color: var(--muted);
   font-size: 14px;
 }
+.book-filters,
+.fill-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+}
+.book-filters label,
+.fill-fields label {
+  min-width: 0;
+}
+.book-figure {
+  max-width: 100%;
+  height: auto;
+  background: white;
+  border-radius: 8px;
+}
 .stem {
   white-space: pre-line;
   line-height: 1.85;

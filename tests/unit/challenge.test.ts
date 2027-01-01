@@ -15,6 +15,7 @@ for (const lab of Object.values(labs)) {
           expect(trace.steps[q.step!]).toBeDefined()
           expect(q.stem).not.toMatch(/undefined|NaN/)
           expect(q.explanation).toContain(trace.steps[q.step!].title)
+          if (q.type !== 'single' && q.type !== 'number') throw Error('非手算题型')
           expect(grade(q, q.type === 'number' ? String(q.answer) : q.answer)).toBe(true)
         }
       }

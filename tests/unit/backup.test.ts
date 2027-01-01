@@ -8,9 +8,41 @@ import { imported, parseBank } from '../../src/course/import'
 import { day, initial, session, record, mark, type Profile } from '../../src/course/study'
 import { calculations, essays, papers, paperQuestions } from '../../src/course/finals'
 import { original } from '../../src/course/original'
+import { history } from '../../scripts/history'
 
 const pack = parseBank(readFileSync('public/example-bank.json', 'utf8'))
 const now = +new Date(2026, 11, 30, 12)
+it('构建时只收录已修改或已下架的旧题，过滤未变更题目', () => {
+  const previous = JSON.parse(readFileSync('tests/fixtures/backup-v1.json', 'utf8')).profile as Profile
+  const prior = Object.values(previous.wrong).map((m) => m.q)
+  expect(history(prior)).toEqual([])
+  const [removed, changed, ...rest] = prior
+  expect(history([{ ...changed, answer: false, type: 'boolean' }, ...rest])).toEqual([removed, changed])
+})
+it('a4e1787 导出的 v1 备份，保留全部固定题与大题的错题记录', () => {
+  const sample = readFileSync('tests/fixtures/backup-v1.json', 'utf8')
+  const previous = parseBackup(sample)
+  expect(previous.version).toBe(1)
+  expect(Object.keys(previous.profile.wrong)).toHaveLength(124)
+  expect(parseBackup(exportBackup(previous.profile)).version).toBe(2)
+})
+it('同题号修订文案后，错题与答卷一起迁移，不能替换答案和实验参数', () => {
+  const q = original[0]
+  const gen = generated('page', 321)
+  const p = record(initial(), q, [0])
+  p.current = session([{ ...q, weight: 2 }, gen], 'exam', '旧版')
+  p.current.answers[0] = [2]
+  const old = JSON.parse(exportBackup(p))
+  old.version = 1
+  old.profile.wrong[q.id].q.stem = '原版表述'
+  old.profile.current.list[0].explanation = '原版解析'
+  old.profile.current.list[1].stem = '早期动态题'
+  const result = parseBackup(JSON.stringify(old))
+  expect(result.migrated).toBe(2)
+  expect(result.profile).toEqual(JSON.parse(JSON.stringify(p)))
+  old.profile.current.list[0].answer = [3]
+  expect(() => parseBackup(JSON.stringify(old))).toThrow()
+})
 function roundtrip(p: Profile) {
   const backup = parseBackup('\uFEFF' + exportBackup(p, now))
   expect(backup.exportedAt).toBe(now)
@@ -73,7 +105,7 @@ it('拒绝超限、错误版本、无效章节、破损统计、重复题库、�
     '{',
     'x'.repeat(maxBackupBytes + 1),
     JSON.stringify(pack),
-    raw.replace('"version":1', '"version":2'),
+    raw.replace('"version":2', '"version":99'),
   ])
     expect(() => parseBackup(text)).toThrow()
   for (const mutate of [

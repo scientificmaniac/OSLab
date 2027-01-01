@@ -5,7 +5,7 @@ import { calculations, essays } from './finals'
 import { generated } from './generate'
 import { imported, parseBank, type Pack } from './import'
 import { original } from './original'
-import { type Question, type Answer, essayOf, valid } from './questions'
+import { type Question, type Answer, essayOf, blanksOf, valid } from './questions'
 import { finish, type Profile, type Session } from './study'
 import { topics } from './topics'
 
@@ -26,6 +26,7 @@ const answer = z.union([
   z.boolean(),
   z.string().max(40),
   indices,
+  z.strictObject({ blanks: z.array(z.string().max(300)).min(1).max(30) }),
   z.strictObject({ text: z.string().max(3000), checks: indices.optional() }),
   z.strictObject({ values: z.array(z.string().max(40)).length(3), work: z.string().max(3000) }),
 ])
@@ -53,15 +54,19 @@ const sessionSchema = z.strictObject({
 })
 const envelope = z.strictObject({
   format: z.literal('oslab-backup'),
-  version: z.literal(1),
+  version: z.union([z.literal(1), z.literal(2)]),
   exportedAt: stamp,
   profile: z.strictObject({
     target: natural.min(1).max(200),
+    schedule: z
+      .strictObject({ exam: date, date, done: z.array(key).max(200) })
+      .refine((s) => s.date <= s.exam && new Set(s.done).size === s.done.length)
+      .optional(),
     completed: z.array(topic).max(topics.length),
     lastTopic: topic.optional(),
     dark: z.boolean(),
     topics: z.record(
-      z.string().refine((id) => topic.safeParse(id).success),
+      z.string().refine((id) => topic.safeParse(id).success || /^[1-9]\d{0,2}$/.test(id)),
       count,
     ),
     days: z.record(date, count),
@@ -117,7 +122,10 @@ function sameSnapshot(expected: unknown, actual: unknown): boolean {
     )
   )
 }
-function checker(packs: Pack[]) {
+// Vite 在构建时取出有变动或已下架的历史原题，使用旧答卷当时的评分规则。
+declare const __OSLAB_HISTORY__: Question[]
+const archived: Question[] = typeof __OSLAB_HISTORY__ === 'undefined' ? [] : __OSLAB_HISTORY__
+function checker(packs: Pack[], changes: Set<string>) {
   const fixed = new Map<string, Question>(
     [...original, ...calculations, ...essays, ...packs.flatMap(imported)].map((q) => [q.id, q]),
   )
@@ -133,9 +141,28 @@ function checker(packs: Pack[]) {
         expected = generated(lab, seed, q.difficulty)
       } else expected = challenge({ lab, params }).find((item) => item.id === q.id)
     }
-    assertValid(expected && sameSnapshot(expected, q))
+    if (!expected || !sameSnapshot(expected, q)) {
+      assertValid(!q.id.startsWith('pack:'))
+      const text = (s: unknown) => typeof s === 'string' && s.trim() && s.length <= 20000
+      assertValid(text(q.stem) && text(q.explanation))
+      const candidates = [
+        expected,
+        ...archived
+          .filter((old) => old.id === q.id)
+          .map((old) => (old.id.startsWith('os-') && q.weight === 2 ? { ...old, weight: 2 } : old)),
+      ]
+      const match = candidates.find(
+        (item) => item && sameSnapshot(item, { ...q, stem: item.stem, explanation: item.explanation }),
+      )
+      assertValid(match)
+      // q 属于刚解析的 JSON，替换显示文字，不改旧作答、阶段或分数。
+      q.stem = match.stem
+      q.explanation = match.explanation
+      changes.add(q.id)
+    }
     if (v === undefined) return
-    if (q.type === 'calculation')
+    if (q.type === 'fill') assertValid(blanksOf(v)?.length === q.blankCount)
+    else if (q.type === 'calculation')
       assertValid(typeof v === 'object' && 'work' in v && v.values.length === q.parts.length)
     else if (q.type === 'essay') {
       const a = essayOf(v)
@@ -179,9 +206,9 @@ function checkSession(s: Session, verify: ReturnType<typeof checker>) {
 }
 
 export function exportBackup(profile: Profile, now = Date.now()) {
-  return JSON.stringify({ format: 'oslab-backup', version: 1, exportedAt: now, profile })
+  return JSON.stringify({ format: 'oslab-backup', version: 2, exportedAt: now, profile })
 }
-export type Backup = { profile: Profile; exportedAt: number }
+export type Backup = { profile: Profile; exportedAt: number; version: number; migrated: number }
 export function parseBackup(raw: string): Backup {
   if (new TextEncoder().encode(raw).length > maxBackupBytes) throw Error('备份不能超过 12 MiB。')
   let data: unknown
@@ -193,12 +220,13 @@ export function parseBackup(raw: string): Backup {
   const result = envelope.safeParse(data)
   if (!result.success)
     throw Error('备份格式、版本或记录不正确。请选择 OSLab 学习备份，题库文件请在题库管理中导入。')
-  const { profile: p, exportedAt } = result.data
+  const { profile: p, exportedAt, version } = result.data
   assertValid(new Set(p.completed).size === p.completed.length)
   const packs = p.packs.map((item) => parseBank(JSON.stringify(item)))
   assertValid(new Set(packs.map((pack) => pack.id)).size === packs.length)
   assertValid(new TextEncoder().encode(JSON.stringify(packs)).length <= 1024 * 1024)
-  const verify = checker(packs)
+  const changes = new Set<string>()
+  const verify = checker(packs, changes)
   try {
     for (const [id, m] of Object.entries(p.wrong)) {
       assertValid(id === m.q.id && m.due >= m.updated)
@@ -208,7 +236,7 @@ export function parseBackup(raw: string): Backup {
   } catch {
     throw Error('备份中的试题、实验参数或答卷状态无效，无法恢复。')
   }
-  return { profile: { ...p, packs }, exportedAt }
+  return { profile: { ...p, packs }, exportedAt, version, migrated: changes.size }
 }
 
 // 一次写入整个记录，浏览器拒绝时让调用者保留原来的内存状态。

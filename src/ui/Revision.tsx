@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { ArrowRight, ChevronRight, ListChecks, Target, Route } from 'lucide-react'
-import { modules, moduleFor, topics } from '../course/topics'
-import { session } from '../course/study'
+import { modules, topicById } from '../course/topics'
+import { day, groupFor, session } from '../course/study'
+import { doneToday } from '../course/schedule'
+import Schedule from './Schedule'
 import { readiness, revisionSet, tracks } from '../course/revision'
 import { Heading, useApp } from './app'
 
@@ -16,7 +18,14 @@ export function RevisionLink() {
       </span>
       <span>
         <strong>期末复习</strong>
-        <small>{due ? '到期 ' + due + ' 题' : '掌握度地图'} · 专题突破 · 模拟卷</small>
+        <small>
+          {p.schedule && p.schedule.exam >= day()
+            ? '今日任务 ' + doneToday(p).length + ' / ' + p.target + ' 题'
+            : due
+              ? '到期 ' + due + ' 题'
+              : '考前每日任务'}{' '}
+          · 专题突破 · 模拟卷
+        </small>
       </span>
       <ArrowRight size={20} />
     </a>
@@ -49,42 +58,47 @@ export default function Revision() {
       </Heading>
       <div className="revision-layout">
         <div className="stack">
-          <section className="card pad stack revision-plan">
-            <h2>
-              <ListChecks />
-              本轮建议
-            </h2>
-            {list.length ? (
-              <>
-                <div>
-                  {list.map((q) => {
-                    const row = rows.find((r) => r.topic.id === q.topic)!
-                    return (
-                      <a className="revision-row" href={'#/learn/' + q.topic} key={q.id}>
-                        <span className={'readiness r' + row.rank}>{row.stage}</span>
-                        <span>
-                          {q.topic}　{row.topic.title}
-                        </span>
-                        <ChevronRight size={16} />
-                      </a>
-                    )
-                  })}
-                </div>
-                <button
-                  className="btn primary"
-                  onClick={() => start(session(list, 'practice', '期末复习 · 本轮建议'))}
-                >
-                  开始复习 · {list.length} 题 <ArrowRight />
-                </button>
-              </>
-            ) : (
-              <p>
-                {pending
-                  ? '已练完当前任务。等错题到期后再来，也可以自选专题加练。'
-                  : '所有小节均较稳定，可以做一套限时卷检验效果。'}
-              </p>
-            )}
-          </section>
+          <Schedule />
+          {(!p.schedule || p.schedule.exam < day()) && (
+            <section className="card pad stack revision-plan">
+              <h2>
+                <ListChecks />
+                本轮建议
+              </h2>
+              {list.length ? (
+                <>
+                  <div>
+                    {list.map((q) => {
+                      const row = rows.find((r) => r.topic.id === q.topic)!
+                      return (
+                        <a
+                          className="revision-row"
+                          href={q.chapterName ? '#/bank' : '#/learn/' + q.topic}
+                          key={q.id}
+                        >
+                          <span className={'readiness r' + row.rank}>{row.stage}</span>
+                          <span>{q.chapterName ?? q.topic + '　' + row.topic.title}</span>
+                          <ChevronRight size={16} />
+                        </a>
+                      )
+                    })}
+                  </div>
+                  <button
+                    className="btn primary"
+                    onClick={() => start(session(list, 'practice', '期末复习 · 本轮建议'))}
+                  >
+                    开始复习 · {list.length} 题 <ArrowRight />
+                  </button>
+                </>
+              ) : (
+                <p>
+                  {pending
+                    ? '已练完当前任务。等错题到期后再来，也可以自选专题加练。'
+                    : '所有小节均较稳定，可以做一套限时卷检验效果。'}
+                </p>
+              )}
+            </section>
+          )}
           <section className="card pad stack">
             <h2>
               <Target />
@@ -113,15 +127,18 @@ export default function Revision() {
           <div className="between">
             <h2>掌握度地图</h2>
             <small>
-              较稳定 {stable} / {topics.length} 节
+              较稳定 {stable} / {rows.length} 项
             </small>
           </div>
           <p>
-            每节至少答 2 题次、累计正确率达 80%
-            且没有待掌握错题，记为较稳定。仅标记已学不计入。点击小节可回看讲解。
+            每项至少答 2 题次、累计正确率达 80%
+            且没有待掌握错题，记为较稳定。点击小节可回看讲解。教材整章成绩单列。
           </p>
           <select aria-label="筛选掌握度章节" value={module} onChange={(e) => choose(e.target.value)}>
             <option value="">全部章节 · 优先复习</option>
+            {rows.some((r) => groupFor(r.topic.id) === 'extra') && (
+              <option value="extra">教材其他章节与模拟卷</option>
+            )}
             {modules.map((m) => (
               <option value={m.id} key={m.id}>
                 {m.title}
@@ -130,12 +147,16 @@ export default function Revision() {
           </select>
           <div>
             {rows
-              .filter(({ topic }) => !module || moduleFor(topic.id).id === module)
+              .filter(({ topic }) => !module || groupFor(topic.id) === module)
               .map(({ topic, count, rank, stage, next, rate }) => (
-                <a className="revision-row" key={topic.id} href={'#/learn/' + topic.id}>
+                <a
+                  className="revision-row"
+                  key={topic.id}
+                  href={topicById[topic.id] ? '#/learn/' + topic.id : '#/bank'}
+                >
                   <span className={'readiness r' + rank}>{stage}</span>
                   <span>
-                    {topic.id}　{topic.title}
+                    {topicById[topic.id] ? topic.id + '　' + topic.title : '教材 · ' + topic.title}
                     <small>
                       {count
                         ? '答对 ' +

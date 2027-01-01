@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/standalone.mjs",
+    "build:private": "npm run build && tsx scripts/private.ts",
     "preview": "vite preview",
     "test": "vitest run tests/unit",
     "test:e2e": "playwright test",

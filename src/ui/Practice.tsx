@@ -31,6 +31,8 @@ import {
   essayOf,
   possible,
   calculationOf,
+  blanksOf,
+  blankCorrect,
   display,
   type Answer,
   type Question,
@@ -40,6 +42,7 @@ import {
   day,
   dueNow,
   finish,
+  groupFor,
   mark,
   mistakes,
   modes,
@@ -54,25 +57,38 @@ import { Progress, Heading, Icon, Dialog, useApp, labLink, go } from './app'
 
 export function Practice({ module, pack }: { module?: ModuleId; pack: string | null }) {
   const { p, start } = useApp()
+  const extra = p.packs.some(
+    (b) =>
+      b.format === 'oslab-bank-extended' && b.chapters.some((c) => c.total && !moduleFor(String(c.number))),
+  )
+  const all: Plan['modules'] = modules.map((m) => m.id)
+  if (extra) all.push('extra')
+  const selected = p.packs.find((b) => b.id === pack)
   const [mode, setMode] = useState<Exclude<Mode, 'review'>>('practice')
   const [minutes, time] = useState(20)
   const [plan, update] = useState<Plan>({
-    modules: module ? [module] : modules.map((m) => m.id),
+    modules: module ? [module] : all,
     count: 10,
     difficulty: 'all',
-    source: p.packs.some((b) => b.id === pack) ? `pack:${pack}` : 'mixed',
+    source: selected ? `pack:${selected.id}` : 'mixed',
+    chapter: selected?.format === 'oslab-bank-extended' ? '' : undefined,
   })
+  const book = p.packs.find((b) => 'pack:' + b.id === plan.source)
   const [seed, reroll] = useState(() => Date.now())
   const list = assemble(p, plan, seed)
   const active = p.current && !p.current.ended
   const weakest = Object.entries(p.topics)
     .sort(([, a], [, b]) => a.correct / a.total - b.correct / b.total || b.total - a.total)
-    .filter(([, a]) => a.correct < a.total)
+    .filter(([id, a]) => topicById[id] && a.correct < a.total)
     .slice(0, 4)
   const name =
-    plan.modules.length === 1
-      ? modules.find((m) => m.id === plan.modules[0])!.title + ' · ' + modes[mode]
-      : modes[mode]
+    book?.format === 'oslab-bank-extended'
+      ? (book.chapters.find((c) => String(c.number) === plan.chapter)?.name ?? '教材练习') +
+        ' · ' +
+        modes[mode]
+      : plan.modules.length === 1 && plan.modules[0] !== 'extra'
+        ? modules.find((m) => m.id === plan.modules[0])!.title + ' · ' + modes[mode]
+        : modes[mode]
   return (
     <>
       <Heading
@@ -103,49 +119,106 @@ export function Practice({ module, pack }: { module?: ModuleId; pack: string | n
               </button>
             ))}
           </div>
-          <div>
-            <div className="between">
-              <h3>练习范围</h3>
-              <button
-                className="text-btn"
-                onClick={() =>
-                  update({
-                    ...plan,
-                    modules: plan.modules.length === modules.length ? [] : modules.map((m) => m.id),
-                  })
-                }
-              >
-                {plan.modules.length === modules.length ? '清空选择' : '全选章节'}
-              </button>
+          {book?.format === 'oslab-bank-extended' ? (
+            <div className="book-filters">
+              <label>
+                教材章节
+                <select value={plan.chapter} onChange={(e) => update({ ...plan, chapter: e.target.value })}>
+                  <option value="">全部章节 · {book.questions.length} 题</option>
+                  {book.chapters
+                    .filter((c) => c.total)
+                    .map((c) => (
+                      <option key={c.number} value={c.number}>
+                        {c.name} · {c.total} 题
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <label>
+                题型
+                <select
+                  value={plan.type ?? ''}
+                  onChange={(e) => update({ ...plan, type: (e.target.value || undefined) as Plan['type'] })}
+                >
+                  <option value="">不限题型</option>
+                  {[...new Set(book.questions.map((q) => q.type))].map((t) => (
+                    <option key={t} value={t}>
+                      {types[t]}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
-            <div className="module-picker">
-              {modules.map((m) => {
-                const on = plan.modules.includes(m.id)
-                return (
+          ) : (
+            <div>
+              <div className="between">
+                <h3>练习范围</h3>
+                <button
+                  className="text-btn"
+                  onClick={() =>
+                    update({
+                      ...plan,
+                      modules: plan.modules.length === all.length ? [] : all,
+                    })
+                  }
+                >
+                  {plan.modules.length === all.length ? '清空选择' : '全选章节'}
+                </button>
+              </div>
+              <div className="module-picker">
+                {modules.map((m) => {
+                  const on = plan.modules.includes(m.id)
+                  return (
+                    <button
+                      key={m.id}
+                      aria-pressed={on}
+                      onClick={() =>
+                        update({
+                          ...plan,
+                          modules: on ? plan.modules.filter((id) => id !== m.id) : [...plan.modules, m.id],
+                        })
+                      }
+                    >
+                      <Icon name={m.id} size={28} />
+                      {m.title}
+                      {on && <Check size={15} />}
+                    </button>
+                  )
+                })}
+                {extra && plan.source === 'mixed' && (
                   <button
-                    key={m.id}
-                    aria-pressed={on}
+                    aria-pressed={plan.modules.includes('extra')}
                     onClick={() =>
                       update({
                         ...plan,
-                        modules: on ? plan.modules.filter((id) => id !== m.id) : [...plan.modules, m.id],
+                        modules: plan.modules.includes('extra')
+                          ? plan.modules.filter((id) => id !== 'extra')
+                          : [...plan.modules, 'extra'],
                       })
                     }
                   >
-                    <Icon name={m.id} size={28} />
-                    {m.title}
-                    {on && <Check size={15} />}
+                    <BookOpen />
+                    教材其他章节与模拟卷
                   </button>
-                )
-              })}
+                )}
+              </div>
             </div>
-          </div>
+          )}
           <div className="options-grid">
             <label>
               题目来源
               <select
                 value={plan.source}
-                onChange={(e) => update({ ...plan, source: e.target.value as Plan['source'] })}
+                onChange={(e) => {
+                  const source = e.target.value as Plan['source']
+                  const next = p.packs.find((b) => 'pack:' + b.id === source)
+                  update({
+                    ...plan,
+                    source,
+                    type: undefined,
+                    chapter: next?.format === 'oslab-bank-extended' ? '' : undefined,
+                  })
+                }}
               >
                 <option value="mixed">智能混合（含导入）</option>
                 <option value="original">内置原创题</option>
@@ -209,7 +282,7 @@ export function Practice({ module, pack }: { module?: ModuleId; pack: string | n
                 : '请选择有可用题目的章节、题源和难度。'}
             </p>
             {list.length > 0 && list.length < plan.count && (
-              <small>可选题量不足，已按实际数量组卷，不重复凑题。</small>
+              <small>可用题不足或存在相同题干，已按去重后的实际题量组卷。</small>
             )}
           </div>
           <button
@@ -282,9 +355,7 @@ function QuestionMeta({ q }: { q: Question }) {
     <div className="meta">
       <span className="tag">{types[q.type]}</span>
       <span>{levels[q.difficulty]}</span>
-      <span>
-        {moduleFor(q.topic).title} · {q.topic}
-      </span>
+      <span>{q.chapterName ?? moduleFor(q.topic).title + ' · ' + q.topic}</span>
       {q.scenario && q.type !== 'calculation' && <span>算法生成</span>}
       {possible(q) > 1 && <span>{possible(q)} 分</span>}
       {q.id.startsWith('pack:') && <span>本地导入</span>}
@@ -304,6 +375,27 @@ function Responses({
 }) {
   if (q.type === 'calculation') return <Calculation q={q} value={value} locked={locked} change={change} />
   if (q.type === 'essay') return <Essay q={q} value={value} locked={locked} change={change} />
+  if (q.type === 'fill') {
+    const fields = blanksOf(value) ?? q.answer.map(() => '')
+    return (
+      <div className="stack">
+        <small>按题干顺序填写，全部填对才得分。忽略首尾空格、全半角和字母大小写。</small>
+        <div className="fill-fields">
+          {fields.map((field, i) => (
+            <label key={i}>
+              第 {i + 1} 空 {locked && (blankCorrect(q.answer[i], field) ? '✓ 正确' : '· ' + q.answer[i])}
+              <input
+                disabled={locked}
+                maxLength={300}
+                value={field}
+                onChange={(e) => change?.({ blanks: fields.map((s, j) => (j === i ? e.target.value : s)) })}
+              />
+            </label>
+          ))}
+        </div>
+      </div>
+    )
+  }
   if (q.type === 'number')
     return (
       <div>
@@ -391,7 +483,7 @@ function Feedback({ q, value, review = false }: { q: Question; value?: Answer; r
           你的答案　<b>{display(q, value)}</b>　　 参考答案　<b>{display(q, q.answer)}</b>
         </p>
       )}
-      <p>{q.explanation}</p>
+      <p>{q.explanation || '原题库未提供解析，请结合教材核对。'}</p>
       <div className="actions">
         {q.scenario && (
           <a className="btn primary" href={'#/' + labLink(q.scenario, q.step, review)}>
@@ -399,14 +491,28 @@ function Feedback({ q, value, review = false }: { q: Question; value?: Answer; r
             {q.step === undefined ? '用原题参数推演' : '回看第 ' + q.step + ' 步'}
           </a>
         )}
-        <a className="text-btn" href={'#/learn/' + q.topic}>
-          <BookOpen size={16} />
-          {topicById[q.topic].title}
-          <ChevronRight size={15} />
-        </a>
+        {topicById[q.topic] && (
+          <a className="text-btn" href={'#/learn/' + q.topic}>
+            <BookOpen size={16} />
+            {topicById[q.topic].title}
+            <ChevronRight size={15} />
+          </a>
+        )}
       </div>
     </div>
   )
+}
+function Figures({ q }: { q: Question }) {
+  return q.images?.map((url, i) => {
+    const local = window.oslabFiles?.[url]
+    return local ? (
+      <img key={i} src={local} className="book-figure" alt={'题图 ' + (i + 1)} />
+    ) : (
+      <a key={i} className="text-btn" href={url} rel="noreferrer" target="_blank">
+        打开题图 {i + 1}（外部链接）
+      </a>
+    )
+  })
 }
 function Clock({ end }: { end: number }) {
   const [now, tick] = useState(Date.now)
@@ -525,7 +631,7 @@ export function Quiz({ s }: { s: Session }) {
               重新组卷
             </a>
             <a className="btn" href="#/revision">
-              查看掌握度
+              {s.name.startsWith('每日复习 · ') ? '返回每日任务' : '查看掌握度'}
             </a>
           </div>
         </div>
@@ -551,6 +657,7 @@ export function Quiz({ s }: { s: Session }) {
             </b>
           </div>
           <h2 className="stem">{q.stem}</h2>
+          <Figures q={q} />
           {q.note && <small className="question-rule">{q.note}</small>}
           <Responses
             q={q}
@@ -696,7 +803,7 @@ export function Review({ due }: { due: boolean }) {
     [filter, select] = useState('all')
   const today = day(),
     all = mistakes(p)
-  const filtered = all.filter((m) => filter === 'all' || moduleFor(m.q.topic).id === filter)
+  const filtered = all.filter((m) => filter === 'all' || groupFor(m.q.topic) === filter)
   const tabs = [
     ['all', '待掌握', filtered.filter((m) => m.stage < 3)],
     ['due', '今日到期', filtered.filter((m) => dueNow(m, today))],
@@ -752,6 +859,9 @@ export function Review({ due }: { due: boolean }) {
           }}
         >
           <option value="all">全部章节</option>
+          {all.some((m) => groupFor(m.q.topic) === 'extra') && (
+            <option value="extra">教材其他章节与模拟卷</option>
+          )}
           {modules.map((m) => (
             <option key={m.id} value={m.id}>
               {m.title}
@@ -785,6 +895,7 @@ export function Review({ due }: { due: boolean }) {
                 </small>
               </div>
               <h3 className="stem">{m.q.stem}</h3>
+              <Figures q={m.q} />
               {m.q.note && <small className="question-rule">{m.q.note}</small>}
               <div className="between">
                 <details>

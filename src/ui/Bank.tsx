@@ -3,6 +3,7 @@ import { Database, Download, FileJson, HardDrive, Upload, Trash2, Library, Arrow
 import { parseBank, maxBytes, type Pack } from '../course/import'
 import { removePack } from '../course/study'
 import { original } from '../course/original'
+import { types } from '../course/questions'
 import { moduleFor, modules, topicsOf } from '../course/topics'
 import { asset, Dialog, Heading, Icon, useApp } from './app'
 export default function Bank() {
@@ -72,7 +73,9 @@ export default function Bank() {
               <HardDrive />
               本地题库
             </h2>
-            {!p.packs.length && <p>还没有导入题库。下载示例文件，按模板填写有权使用的题目后即可导入。</p>}
+            {!p.packs.length && (
+              <p>还没有导入题库。可直接选择教材完整版 JSON，或用示例模板编写自己的题目。</p>
+            )}
             {p.packs.map((pack) => (
               <div className="summary-row" key={pack.id}>
                 <div>
@@ -82,6 +85,11 @@ export default function Bank() {
                   <small>
                     {pack.source}　{pack.rights}
                   </small>
+                  {pack.format === 'oslab-bank-extended' && (
+                    <small>
+                      {pack.chapters.filter((c) => c.total).length} 个章节或试卷 · 可按章和题型练习
+                    </small>
+                  )}
                 </div>
                 <div className="row">
                   <a className="text-btn" href={'#/practice?pack=' + encodeURIComponent(pack.id)}>
@@ -111,7 +119,7 @@ export default function Bank() {
           >
             <Upload />
             <b>选择或拖入 JSON 文件</b>
-            <small>单文件 ≤ 512 KiB · 最多 300 题</small>
+            <small>单文件 ≤ 512 KiB · 标准包 300 题 / 教材包 1000 题</small>
           </button>
           <input
             ref={input}
@@ -125,6 +133,14 @@ export default function Bank() {
               e.target.value = ''
             }}
           />
+          {window.oslabTextbook && (
+            <button
+              className="btn"
+              onClick={() => void read(new File([window.oslabTextbook!], 'textbook.json'))}
+            >
+              重新导入随附教材
+            </button>
+          )}
           {error && (
             <p className="warn" role="alert">
               {error}
@@ -139,7 +155,7 @@ export default function Bank() {
             JSON Schema v1
           </a>
           <small>
-            仅导入自编或已获授权的题目，填写来源与使用许可。请勿将非公开教材习题提交到公共仓库。支持单选、多选、判断、数值计算。
+            支持标准题库与教材完整版（.extended.json），含单选、多选、判断、填空和数值计算。只导入有权使用的题目，请勿公开私有教材。
           </small>
         </section>
       </div>
@@ -155,6 +171,22 @@ export default function Bank() {
               授权　{pending.rights}
             </p>
             <div className="callout">
+              <p>
+                {Object.entries(types)
+                  .map(
+                    ([type, label]) =>
+                      [label, pending.questions.filter((q) => q.type === type).length] as const,
+                  )
+                  .filter(([, n]) => n)
+                  .map(([label, n]) => label + ' ' + n)
+                  .join(' · ')}
+              </p>
+              {pending.format === 'oslab-bank-extended' && (
+                <p>
+                  按教材章节记录成绩，不计入具体小节。{pending.chapters.filter((c) => c.total).length}{' '}
+                  个章节或试卷有题。
+                </p>
+              )}
               <b>首题预览</b>
               <p>{pending.questions[0].stem}</p>
             </div>

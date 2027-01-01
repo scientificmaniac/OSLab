@@ -39,6 +39,7 @@ export type Session = {
 }
 export type Profile = {
   target: number
+  schedule?: { exam: string; date: string; done: string[] }
   completed: string[]
   lastTopic?: string
   dark: boolean
@@ -78,17 +79,23 @@ export function mistakes(profile: Profile) {
   )
 }
 export const dueNow = (m: Mistake, today = day()) => m.stage < 3 && m.due <= today
+export const groupFor = (topic: string): ModuleId | 'extra' => moduleFor(topic)?.id ?? 'extra'
 export type Plan = {
-  modules: ModuleId[]
+  modules: (ModuleId | 'extra')[]
   count: number
   difficulty: Level | 'all'
   source: 'mixed' | 'generate' | 'original' | `pack:${string}`
   topic?: string
+  chapter?: string
+  type?: Question['type']
 }
 export function assemble(profile: Profile, plan: Plan, seed: number): Question[] {
   const rand = random(seed)
   const match = (topic: string) =>
-    plan.modules.includes(moduleFor(topic).id) && (!plan.topic || plan.topic === topic)
+    (plan.chapter !== undefined
+      ? !plan.chapter || plan.chapter === topic
+      : plan.modules.includes(groupFor(topic))) &&
+    (!plan.topic || plan.topic === topic)
   const available = plan.source.startsWith('pack:')
     ? profile.packs.filter((p) => 'pack:' + p.id === plan.source).flatMap(imported)
     : plan.source === 'mixed'
@@ -97,10 +104,16 @@ export function assemble(profile: Profile, plan: Plan, seed: number): Question[]
         ? original
         : []
   const staticPool = available.filter(
-    (q) => match(q.topic) && (plan.difficulty === 'all' || q.difficulty === plan.difficulty),
+    (q) =>
+      match(q.topic) &&
+      (!plan.type || q.type === plan.type) &&
+      (plan.difficulty === 'all' || q.difficulty === plan.difficulty),
   )
   const allowed = labIds.filter(
-    (id) => match(labs[id].topic) && (plan.source === 'mixed' || plan.source === 'generate'),
+    (id) =>
+      (!plan.type || plan.type === 'number') &&
+      match(labs[id].topic) &&
+      (plan.source === 'mixed' || plan.source === 'generate'),
   )
   const list: Question[] = [],
     topics: Record<string, number> = {},
@@ -122,7 +135,7 @@ export function assemble(profile: Profile, plan: Plan, seed: number): Question[]
         weakness +
         rand() * 0.55 -
         4 * (topics[id] || 0) -
-        6 * (modules[moduleFor(id).id] || 0)
+        6 * (modules[groupFor(id)] || 0)
       )
     }
     const id = Array.from(candidates)
@@ -151,7 +164,7 @@ export function assemble(profile: Profile, plan: Plan, seed: number): Question[]
     }
     list.push(q)
     topics[id] = (topics[id] || 0) + 1
-    const mod = moduleFor(id).id
+    const mod = groupFor(id)
     modules[mod] = (modules[mod] || 0) + 1
   }
   return list
@@ -195,8 +208,18 @@ export function record(
     const stage = old.stage + 1
     wrong[q.id] = { ...old, stage, updated: today, due: day(date, stage === 1 ? 1 : 3) }
   }
+  const schedule = profile.schedule
+  const done = schedule?.date === today ? schedule.done : []
+  const track =
+    schedule &&
+    today >= schedule.date &&
+    today <= schedule.exam &&
+    valid(q, answer) &&
+    !done.includes(q.id) &&
+    done.length < 200
   return {
     ...profile,
+    ...(track ? { schedule: { ...schedule, date: today, done: [...done, q.id] } } : {}),
     wrong,
     days: { ...profile.days, [today]: count(profile.days[today], correct) },
     topics: { ...profile.topics, [q.topic]: count(profile.topics[q.topic], correct) },

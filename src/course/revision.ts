@@ -1,5 +1,5 @@
-import { topics, moduleFor } from './topics'
-import { assemble, day, dueNow, mistakes, type Profile } from './study'
+import { topics } from './topics'
+import { assemble, day, dueNow, mistakes, groupFor, type Profile } from './study'
 import type { Question } from './questions'
 
 export const tracks = [
@@ -16,7 +16,15 @@ export const tracks = [
 export const stages = ['今日到期', '需巩固', '待检验', '复习间隔中', '较稳定'] as const
 export function readiness(p: Profile, today = day()) {
   const pending = mistakes(p).filter((m) => m.stage < 3)
-  return topics
+  const sections: { id: string; title: string }[] = [...topics]
+  for (const pack of p.packs) {
+    if (pack.format !== 'oslab-bank-extended') continue
+    for (const c of pack.chapters) {
+      const id = String(c.number)
+      if (c.total && !sections.some((s) => s.id === id)) sections.push({ id, title: c.name })
+    }
+  }
+  return sections
     .map((topic) => {
       const count = p.topics[topic.id]
       const open = pending.filter((m) => m.q.topic === topic.id)
@@ -54,7 +62,7 @@ export function revisionSet(p: Profile, seed: number, ids?: string[], today = da
         topic: topic.id,
         count: 5,
         source: 'mixed',
-        modules: [moduleFor(topic.id).id],
+        modules: [groupFor(topic.id)],
         difficulty: 'all',
       },
       seed + pools.length,

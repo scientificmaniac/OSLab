@@ -1,5 +1,5 @@
 import type { Scenario } from '../engine'
-import { original } from './original'
+import { original } from './original.ts'
 import type { Question } from './questions'
 
 type Part = [label: string, answer: number, unit: string, solution: string]

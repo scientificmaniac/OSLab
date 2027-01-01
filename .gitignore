@@ -12,5 +12,6 @@ playwright-report/
 .artifacts/
 private/
 *.oslab.json
+*.extended.json
 Thumbs.db
 .DS_Store

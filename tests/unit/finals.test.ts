@@ -8,7 +8,7 @@ import { simulate } from '../../src/engine'
 function full(q: Question): Answer {
   if (q.type === 'essay') return { text: q.answer, checks: q.rubric.map((_, i) => i) }
   if (q.type === 'calculation') return { work: '', values: q.answer.map(String) }
-  return q.type === 'number' ? String(q.answer) : q.answer
+  return q.type === 'number' ? String(q.answer) : q.type === 'fill' ? { blanks: q.answer } : q.answer
 }
 
 it('两套固定卷互不重题，章节有效，分值与各类题数量符合蓝图', () => {

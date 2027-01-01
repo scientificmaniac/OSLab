@@ -160,7 +160,9 @@ test('题库拒绝错误输入、确认后入库、刷新、独立组卷与移�
     const stem = await page.locator('.stem').innerText()
     const q = pack.questions.find((q) => q.stem === stem)!
     if (q.type === 'number') await page.getByLabel('填写数值').fill(String(q.answer))
-    else
+    else if (q.type === 'fill') {
+      for (const [i, s] of q.answer.entries()) await page.getByLabel(`第 ${i + 1} 空`).fill(s)
+    } else
       for (const a of q.type === 'boolean' ? [q.answer ? 0 : 1] : q.answer)
         await page.locator('.answers button').nth(a).click()
     await button(page, '提交答案').click()

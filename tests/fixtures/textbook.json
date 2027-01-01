@@ -1,0 +1,64 @@
+{
+  "format": "oslab-bank-extended",
+  "version": 1,
+  "id": "demo-book",
+  "name": "自编教材包",
+  "source": "OSLab 测试",
+  "rights": "原创示例",
+  "summary": { "total": 3 },
+  "chapters": [
+    { "chapterId": 10, "number": 2, "name": "进程练习", "total": 1 },
+    { "chapterId": 11, "number": 3, "name": "同步练习", "total": 0 },
+    { "chapterId": 12, "number": 13, "name": "综合练习甲", "total": 2 }
+  ],
+  "questions": [
+    {
+      "id": "100",
+      "sourceId": 100,
+      "chapterId": 10,
+      "chapterNumber": 2,
+      "chapterName": "进程练习",
+      "topic": null,
+      "difficulty": "basic",
+      "sourceDifficulty": 1,
+      "type": "fill",
+      "sourceType": 4,
+      "stem": "进程控制块缩写为___，进程标识符缩写为___。",
+      "blankCount": 2,
+      "answer": ["PCB", "PID"],
+      "explanation": ""
+    },
+    {
+      "id": "101",
+      "sourceId": 101,
+      "chapterId": 12,
+      "chapterNumber": 13,
+      "chapterName": "综合练习甲",
+      "topic": null,
+      "difficulty": "advanced",
+      "sourceDifficulty": 2,
+      "type": "single",
+      "sourceType": 1,
+      "stem": "1 KiB 对应多少字节？",
+      "options": ["1024", "1000<img src=\"https://example.invalid/demo.png\">"],
+      "images": ["https://example.invalid/demo.png"],
+      "answer": [0],
+      "explanation": "2 的 10 次方。"
+    },
+    {
+      "id": "102",
+      "sourceId": 102,
+      "chapterId": 12,
+      "chapterNumber": 13,
+      "chapterName": "综合练习甲",
+      "topic": null,
+      "difficulty": "basic",
+      "sourceDifficulty": 1,
+      "type": "boolean",
+      "sourceType": 3,
+      "stem": "关机后进程的内存状态一定能保留。",
+      "answer": false,
+      "explanation": ""
+    }
+  ]
+}

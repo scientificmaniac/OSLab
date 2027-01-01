@@ -29,6 +29,7 @@ import { Practice, Quiz, Review } from './ui/Practice'
 import Bank from './ui/Bank'
 import BackupPanel from './ui/Backup'
 import { restoreBackup } from './course/backup'
+import { parseBank } from './course/import'
 import './styles/base.css'
 import './styles/home.css'
 import './styles/pages.css'
@@ -47,7 +48,8 @@ const nav = [
 ] as const
 function load(): Profile {
   const value = localStorage.getItem(storeKey)
-  if (!value) return initial()
+  if (!value)
+    return window.oslabTextbook ? { ...initial(), packs: [parseBank(window.oslabTextbook)] } : initial()
   const data: Profile = JSON.parse(value)
   if (
     !data.days ||

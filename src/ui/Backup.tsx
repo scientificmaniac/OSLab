@@ -101,6 +101,13 @@ export default function BackupPanel({ restore }: { restore: (backup: Backup) => 
           aria-label="恢复预览"
         >
           <h3>恢复预览</h3>
+          {preview.version === 1 && <small>已兼容读取 v1 备份，下一次导出为 v2。</small>}
+          {preview.migrated > 0 && <small>已匹配 {preview.migrated} 道修订题，保留作答与历史成绩。</small>}
+          {from.schedule && (
+            <small>
+              复习计划至 {from.schedule.exam}，每天 {from.target} 题。
+            </small>
+          )}
           <p>
             <b>当前记录</b>
             <br />

@@ -21,7 +21,8 @@ import { topics, modules, coreModules, moduleFor, topicsOf } from '../../src/cou
 import { labIds, labs, simulate } from '../../src/engine'
 const template = readFileSync('public/example-bank.json', 'utf8')
 const pack = parseBank(template)
-const answerOf = (q: Question): Answer => (q.type === 'number' ? String(q.answer) : q.answer)
+const answerOf = (q: Question): Answer =>
+  q.type === 'number' ? String(q.answer) : q.type === 'fill' ? { blanks: q.answer } : q.answer
 const plan: Plan = { count: 20, source: 'mixed', difficulty: 'all', modules: modules.map((m) => m.id) }
 describe('题库接口', () => {
   it('模板与内置题均符合规范，题目 ID 唯一，所有小节都有随堂题', () => {
@@ -56,7 +57,7 @@ describe('题库接口', () => {
     expect(() => parseBank('{')).toThrow(/JSON/)
   })
   it('所有标答及四类边界', () => {
-    for (const q of [...original, ...pack.questions]) {
+    for (const q of [...original, ...imported(pack)]) {
       expect(grade(q, answerOf(q))).toBe(true)
       expect(grade(q, undefined)).toBe(false)
       if (q.type === 'multiple' || q.type === 'single') {
@@ -67,7 +68,7 @@ describe('题库接口', () => {
       }
       if (q.type === 'boolean') expect(grade(q, !q.answer)).toBe(false)
     }
-    const q: Question = { ...pack.questions[3], type: 'number', answer: 0, tolerance: 0.01 }
+    const q: Question = { ...imported(pack)[3], type: 'number', answer: 0, tolerance: 0.01 }
     for (const invalid of ['0x0', 'Infinity', ' ', '−', '2+3', '0.5.1', '1e-10'])
       expect(valid(q, invalid)).toBe(false)
     expect(grade(q, '0.0101')).toBe(false)
